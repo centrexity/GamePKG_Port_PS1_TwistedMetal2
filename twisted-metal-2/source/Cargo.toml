@@ -1,0 +1,8 @@
+[package]
+name = "tm2"
+version = "0.1.0"
+edition = "2021"
+build = false
+
+[lib]
+path = "src/lib.rs"

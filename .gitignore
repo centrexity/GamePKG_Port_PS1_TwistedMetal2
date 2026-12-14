@@ -1,0 +1,14 @@
+target/
+*.key
+*.gamepkg
+__pycache__/
+
+.verification/
+.local/
+*.iso
+*.xiso
+*.rom
+*.z64
+*.n64
+*.wad
+*.pem
