@@ -12,3 +12,6 @@ __pycache__/
 *.n64
 *.wad
 *.pem
+*.bin
+*.cue
+*.zip

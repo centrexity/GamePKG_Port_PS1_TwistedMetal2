@@ -1,31 +1,41 @@
 title = "PS1 - Twisted Metal 2"
-description = "100% Rust native port of Twisted Metal 2 (PlayStation, 1996) to GamePKG. Vehicular combat across 8 arenas with 15 cars. Your disc stays on your drive; no original game data is included in this package."
+description = "100% Rust statically compiled native port of Twisted Metal 2 (PlayStation, 1996) to GamePKG. Select your own Twisted Metal 2 (USA).zip or Track 01 .bin; no original game data is included in this package."
 author = "SirDorksAlot"
-homepage = "https://github.com/SirDorksAlot/tm2"
+homepage = "https://github.com/centrexity/GamePKG_Port_PS1_TwistedMetal2"
 genres = ["Action", "Driving"]
-engine_version = ">=0.1.38, <0.2.0"
 format_version = 1
 id = "com.sirdorksalot.tm2"
-version = "0.1.0"
-entry_world = "game"
+version = "0.2.0"
 update_url = "https://github.com/centrexity/GamePKG_Ports/releases/latest/download/tm2.gamepkg"
 lockfile_sha256 = "43866fcf6a12badc1255bbb17cd4cfd3c9ecba87c109c7c546cb6b91067aa172"
 shader_profile = "slang"
+requires_rom = true
 
 native_services = true
-native_service_entry = "game_tick"
+native_service_entry = "game_main"
 
 [[roms]]
 id = "tm2_usa"
-title = "Twisted Metal 2 (USA) PS1 disc"
+title = "Twisted Metal 2 (USA) PS1 disc (.zip or Track 01 .bin)"
+
+[launch_options]
+window_mode = "windowed"
+aspect_ratio = "4:3"
+render_scale = 2
+antialiasing = "off"
+texture_lod = "auto"
+sharpening_percent = 0
+widescreen_hud = false
+menu_hud_scale = 1
 
 [limits]
-recommended_memory_bytes = 268435456
-hard_memory_bytes = 268435456
-render_profile = "large-images-v1"
+recommended_storage_bytes = 33554432
+recommended_memory_bytes = 536870912
+hard_memory_bytes = 536870912
+hard_save_bytes = 33554432
 
 [permissions]
 input = true
 audio = true
 save = true
-network = "none"
+network = false

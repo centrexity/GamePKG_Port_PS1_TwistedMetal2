@@ -1,0 +1,2 @@
+# Preserve exact LF bytes for Cargo.lock so lockfile_sha256 matches on Windows and Linux.
+Cargo.lock text eol=lf
