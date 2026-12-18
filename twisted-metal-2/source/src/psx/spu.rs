@@ -57,8 +57,9 @@ impl Voice {
 }
 
 pub struct Spu {
-    pub ram: Vec<u8>,
+    pub ram: Box<[u8; SPU_RAM_BYTES]>,
     pub voices: [Voice; 24],
+    pub active_mask: u32,
 
     pub main_vol_l: i16,
     pub main_vol_r: i16,
@@ -111,8 +112,12 @@ fn clamp_i16(v: i32) -> i16 {
 
 impl Spu {
     pub fn new() -> Spu {
-        let mut ram = Vec::with_capacity(SPU_RAM_BYTES);
-        ram.resize(SPU_RAM_BYTES, 0u8);
+        let mut ram_vec = Vec::with_capacity(SPU_RAM_BYTES);
+        ram_vec.resize(SPU_RAM_BYTES, 0u8);
+        let ram: Box<[u8; SPU_RAM_BYTES]> = match ram_vec.into_boxed_slice().try_into() {
+            Ok(b) => b,
+            Err(_) => loop {},
+        };
         let mut cd_fifo = Vec::with_capacity(32768);
         cd_fifo.resize(32768, 0i16);
         let pcm_out = Vec::with_capacity(2048);
@@ -126,6 +131,7 @@ impl Spu {
                 Voice::new(), Voice::new(), Voice::new(), Voice::new(),
                 Voice::new(), Voice::new(), Voice::new(), Voice::new(),
             ],
+            active_mask: 0,
             main_vol_l: 0x3FFF,
             main_vol_r: 0x3FFF,
             rev_vol_l: 0,
@@ -371,8 +377,9 @@ impl Spu {
                 v.env_counter = 0;
                 v.active = true;
                 v.ended = false;
+                self.active_mask |= 1u32 << i;
                 v.block_flags = Self::decode_adpcm_block(
-                    &self.ram,
+                    &self.ram[..],
                     v.cur_addr,
                     &mut v.hist1,
                     &mut v.hist2,
@@ -465,9 +472,11 @@ impl Spu {
         let mut acc_r = 0i32;
         let mut active_cnt = 0u32;
 
-        if spu_on {
-            let mut i = 0usize;
-            while i < 24 {
+        if spu_on && self.active_mask != 0 {
+            let mut m = self.active_mask;
+            while m != 0 {
+                let i = m.trailing_zeros() as usize;
+                m &= m - 1;
                 if self.voices[i].active {
                     active_cnt += 1;
                     let v = &mut self.voices[i];
@@ -502,7 +511,7 @@ impl Spu {
                             v.cur_addr = (v.cur_addr + 16) & ((SPU_RAM_BYTES as u32) - 1);
                         }
                         v.block_flags = Self::decode_adpcm_block(
-                            &self.ram,
+                            &self.ram[..],
                             v.cur_addr,
                             &mut v.hist1,
                             &mut v.hist2,
@@ -512,8 +521,12 @@ impl Spu {
                             v.repeat_addr = (v.cur_addr / 8) as u16;
                         }
                     }
+                    if !v.active {
+                        self.active_mask &= !(1u32 << i);
+                    }
+                } else {
+                    self.active_mask &= !(1u32 << i);
                 }
-                i += 1;
             }
         }
         self.active_voice_count = active_cnt;
@@ -564,6 +577,18 @@ impl Spu {
     pub fn generate_frame_48k(&mut self, frames_48k: usize) -> usize {
         self.pcm_out.clear();
         self.mix_len = 0;
+        if self.active_mask == 0
+            && self.cd_count == 0
+            && self.prev_l == 0
+            && self.prev_r == 0
+            && self.cur_l == 0
+            && self.cur_r == 0
+        {
+            self.active_voice_count = 0;
+            self.resamp_frac = (self.resamp_frac + (frames_48k as u32) * 147) % 160;
+            self.pcm_out.resize(frames_48k * 2, 0i16);
+            return self.pcm_out.len();
+        }
         let mut i = 0usize;
         while i < frames_48k {
             // 160 output steps advance 147 input samples (44100 / 48000 = 147 / 160)

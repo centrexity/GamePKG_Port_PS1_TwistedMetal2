@@ -107,7 +107,8 @@ pub fn game_main() {
     let mut settings_dirty = false;
 
     let mut machine = crate::psx::Psx::new(disc, render_scale);
-    let mut rgba_buf: Vec<u8> = Vec::with_capacity(640 * 480 * 4);
+    let init_rgba_cap = (320 * render_scale * 240 * render_scale * 4) as usize;
+    let mut rgba_buf: Vec<u8> = Vec::with_capacity(init_rgba_cap);
     let mut overlay_buf: Vec<u8> = Vec::with_capacity(crate::overlay::OVERLAY_BYTES);
     overlay_buf.resize(crate::overlay::OVERLAY_BYTES, 0u8);
 

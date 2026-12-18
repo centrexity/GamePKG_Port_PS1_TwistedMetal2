@@ -91,6 +91,11 @@ fn main() {
     let mut rgba: Vec<u8> = Vec::with_capacity(1280 * 960 * 4);
     let mut audio_nonzero_frames = 0u64;
     let mut peak_audio = 0i32;
+    let mut t_run_ns = 0u128;
+    let mut t_vid_ns = 0u128;
+    let mut t_battle_run_ns = 0u128;
+    let mut t_battle_vid_ns = 0u128;
+    let mut battle_frames = 0u64;
 
     let t_start = Instant::now();
     for f in 0..frames {
@@ -106,7 +111,21 @@ fn main() {
             }
         }
         psx.set_pad_buttons(0, p1);
+        let tr0 = Instant::now();
         psx.run_frame();
+        let tr = tr0.elapsed().as_nanos();
+        t_run_ns += tr;
+
+        let tv0 = Instant::now();
+        let (w, h) = video::render_gpu_rgba(&psx.gpu, &mut rgba);
+        let tv = tv0.elapsed().as_nanos();
+        t_vid_ns += tv;
+
+        if script_mode == "play" && f >= 1500 {
+            t_battle_run_ns += tr;
+            t_battle_vid_ns += tv;
+            battle_frames += 1;
+        }
 
         if psx.halted {
             println!(
@@ -124,8 +143,7 @@ fn main() {
         if frame_peak > 32 { audio_nonzero_frames += 1; }
         if frame_peak > peak_audio { peak_audio = frame_peak; }
 
-        if f == 0 || (f + 1) % 120 == 0 || f + 1 == frames {
-            let (w, h) = video::render_gpu_rgba(&psx.gpu, &mut rgba);
+        if f == 0 || (f + 1) % 300 == 0 || f + 1 == frames {
             let mut nonblack = 0usize;
             let mut k = 0usize;
             while k + 4 <= rgba.len() {
@@ -151,14 +169,28 @@ fn main() {
     }
 
     let elapsed = t_start.elapsed().as_secs_f64();
-    let ran = psx.total_frames.max(1);
+    let ran = psx.total_frames.max(1) as f64;
     println!(
-        "Ran {} frames in {:.2}s ({:.2} ms/frame, {:.1} FPS) | audio_frames={} peak={}",
+        "TOTAL {}f: {:.2} ms/f ({:.1} FPS) | run_frame={:.2} ms/f | video_rgba={:.2} ms/f | aud_f={} pk={}",
         psx.total_frames,
-        elapsed,
-        elapsed * 1000.0 / (ran as f64),
-        (ran as f64) / elapsed,
+        elapsed * 1000.0 / ran,
+        ran / elapsed,
+        (t_run_ns as f64) / 1e6 / ran,
+        (t_vid_ns as f64) / 1e6 / ran,
         audio_nonzero_frames,
         peak_audio,
     );
+    if battle_frames > 0 {
+        let bf = battle_frames as f64;
+        let b_run = (t_battle_run_ns as f64) / 1e6 / bf;
+        let b_vid = (t_battle_vid_ns as f64) / 1e6 / bf;
+        println!(
+            "3D BATTLE ({}f, f=1500..): total={:.2} ms/f ({:.1} FPS) | run_frame={:.2} ms/f | video_rgba={:.2} ms/f",
+            battle_frames,
+            b_run + b_vid,
+            1000.0 / (b_run + b_vid),
+            b_run,
+            b_vid,
+        );
+    }
 }

@@ -27,11 +27,12 @@ const CODE2_START: u32 = 0x800D1318;
 const CODE2_END: u32 = 0x801625B8;
 
 // Chunking budgets to stay comfortably under GamePKG source scanner limits:
-//   MAX_TOKENS_PER_FILE = 131,072 -> target <= 48,000 tokens (~2,200 MIPS instrs) per file
-//   MAX_EXPRESSION_COMPLEXITY = 2,048 -> target <= 24 basic blocks / <= 220 instrs per fn
-const MAX_BLOCKS_PER_FN: usize = 20;
-const MAX_INSTRS_PER_FN: usize = 180;
-const MAX_FNS_PER_CHUNK: usize = 16;
+//   MAX_TOKENS_PER_FILE = 131,072 -> 1 chunk per 8 KiB code page (<= 2,048 MIPS instrs)
+//   MAX_EXPRESSION_COMPLEXITY = 2,048 -> target <= 24 basic blocks / <= 200 instrs per fn
+const MAX_BLOCKS_PER_FN: usize = 24;
+const MAX_INSTRS_PER_FN: usize = 200;
+const PAGE_BASE: u32 = 0x800C_C000;
+const PAGE_SHIFT: u32 = 13; // 8 KiB per page
 
 fn is_code_addr(va: u32) -> bool {
     (va & 3) == 0 && ((va >= CODE1_START && va < CODE1_END) || (va >= CODE2_START && va < CODE2_END))
@@ -535,7 +536,37 @@ fn reg_expr(r: u8, override_reg: Option<(u8, &str)>) -> String {
     format!("p.r[{}]", r)
 }
 
-fn emit_non_branch_instr(out: &mut String, w: u32, va: u32, ov: Option<(u8, &str)>) {
+fn reg_const(r: u8, ov: Option<(u8, &str)>, cv: &[Option<u32>; 32]) -> Option<u32> {
+    if r == 0 {
+        return Some(0);
+    }
+    if let Some((or, _)) = ov {
+        if r == or {
+            return None;
+        }
+    }
+    cv[r as usize]
+}
+
+fn addr_expr(r_rs: &str, simm_u32: u32, c_rs: Option<u32>) -> (String, Option<u32>) {
+    if let Some(base) = c_rs {
+        let addr = base.wrapping_add(simm_u32);
+        return (format!("0x{:08X}", addr), Some(addr));
+    }
+    if simm_u32 == 0 {
+        (r_rs.to_string(), None)
+    } else {
+        (format!("{}.wrapping_add(0x{:08X})", r_rs, simm_u32), None)
+    }
+}
+
+fn emit_non_branch_instr(
+    out: &mut String,
+    w: u32,
+    va: u32,
+    ov: Option<(u8, &str)>,
+    cv: &mut [Option<u32>; 32],
+) {
     if w == 0 {
         return;
     }
@@ -551,55 +582,230 @@ fn emit_non_branch_instr(out: &mut String, w: u32, va: u32, ov: Option<(u8, &str
 
     let r_rs = reg_expr(rs, ov);
     let r_rt = reg_expr(rt, ov);
+    let c_rs = reg_const(rs, ov, cv);
+    let c_rt = reg_const(rt, ov, cv);
+
+    let mut written_reg: u8 = 0;
+    let mut written_val: Option<u32> = None;
 
     match op {
         0 => match fn_code {
-            0x00 => { if rd != 0 { out.push_str(&format!("p.r[{}] = {} << {};\n", rd, r_rt, sh)); } }
-            0x02 => { if rd != 0 { out.push_str(&format!("p.r[{}] = {} >> {};\n", rd, r_rt, sh)); } }
-            0x03 => { if rd != 0 { out.push_str(&format!("p.r[{}] = (({} as i32) >> {}) as u32;\n", rd, r_rt, sh)); } }
-            0x04 => { if rd != 0 { out.push_str(&format!("p.r[{}] = {} << ({} & 31);\n", rd, r_rt, r_rs)); } }
-            0x06 => { if rd != 0 { out.push_str(&format!("p.r[{}] = {} >> ({} & 31);\n", rd, r_rt, r_rs)); } }
-            0x07 => { if rd != 0 { out.push_str(&format!("p.r[{}] = (({} as i32) >> ({} & 31)) as u32;\n", rd, r_rt, r_rs)); } }
-            0x10 => { if rd != 0 { out.push_str(&format!("p.r[{}] = p.hi;\n", rd)); } }
+            0x00 => {
+                if rd != 0 {
+                    written_reg = rd;
+                    if let Some(v) = c_rt {
+                        let res = v << sh;
+                        out.push_str(&format!("p.r[{}] = 0x{:08X};\n", rd, res));
+                        written_val = Some(res);
+                    } else if sh == 0 {
+                        out.push_str(&format!("p.r[{}] = {};\n", rd, r_rt));
+                    } else {
+                        out.push_str(&format!("p.r[{}] = {} << {};\n", rd, r_rt, sh));
+                    }
+                }
+            }
+            0x02 => {
+                if rd != 0 {
+                    written_reg = rd;
+                    if let Some(v) = c_rt {
+                        let res = v >> sh;
+                        out.push_str(&format!("p.r[{}] = 0x{:08X};\n", rd, res));
+                        written_val = Some(res);
+                    } else if sh == 0 {
+                        out.push_str(&format!("p.r[{}] = {};\n", rd, r_rt));
+                    } else {
+                        out.push_str(&format!("p.r[{}] = {} >> {};\n", rd, r_rt, sh));
+                    }
+                }
+            }
+            0x03 => {
+                if rd != 0 {
+                    written_reg = rd;
+                    if let Some(v) = c_rt {
+                        let res = ((v as i32) >> sh) as u32;
+                        out.push_str(&format!("p.r[{}] = 0x{:08X};\n", rd, res));
+                        written_val = Some(res);
+                    } else if sh == 0 {
+                        out.push_str(&format!("p.r[{}] = {};\n", rd, r_rt));
+                    } else {
+                        out.push_str(&format!("p.r[{}] = (({} as i32) >> {}) as u32;\n", rd, r_rt, sh));
+                    }
+                }
+            }
+            0x04 => { if rd != 0 { written_reg = rd; out.push_str(&format!("p.r[{}] = {} << ({} & 31);\n", rd, r_rt, r_rs)); } }
+            0x06 => { if rd != 0 { written_reg = rd; out.push_str(&format!("p.r[{}] = {} >> ({} & 31);\n", rd, r_rt, r_rs)); } }
+            0x07 => { if rd != 0 { written_reg = rd; out.push_str(&format!("p.r[{}] = (({} as i32) >> ({} & 31)) as u32;\n", rd, r_rt, r_rs)); } }
+            0x10 => { if rd != 0 { written_reg = rd; out.push_str(&format!("p.r[{}] = p.hi;\n", rd)); } }
             0x11 => { out.push_str(&format!("p.hi = {};\n", r_rs)); }
-            0x12 => { if rd != 0 { out.push_str(&format!("p.r[{}] = p.lo;\n", rd)); } }
+            0x12 => { if rd != 0 { written_reg = rd; out.push_str(&format!("p.r[{}] = p.lo;\n", rd)); } }
             0x13 => { out.push_str(&format!("p.lo = {};\n", r_rs)); }
             0x18 => { out.push_str(&format!("p.op_mult({}, {});\n", r_rs, r_rt)); }
             0x19 => { out.push_str(&format!("p.op_multu({}, {});\n", r_rs, r_rt)); }
             0x1A => { out.push_str(&format!("p.op_div({}, {});\n", r_rs, r_rt)); }
             0x1B => { out.push_str(&format!("p.op_divu({}, {});\n", r_rs, r_rt)); }
-            0x20 | 0x21 => { if rd != 0 { out.push_str(&format!("p.r[{}] = {}.wrapping_add({});\n", rd, r_rs, r_rt)); } }
-            0x22 | 0x23 => { if rd != 0 { out.push_str(&format!("p.r[{}] = {}.wrapping_sub({});\n", rd, r_rs, r_rt)); } }
-            0x24 => { if rd != 0 { out.push_str(&format!("p.r[{}] = {} & {};\n", rd, r_rs, r_rt)); } }
-            0x25 => { if rd != 0 { out.push_str(&format!("p.r[{}] = {} | {};\n", rd, r_rs, r_rt)); } }
-            0x26 => { if rd != 0 { out.push_str(&format!("p.r[{}] = {} ^ {};\n", rd, r_rs, r_rt)); } }
-            0x27 => { if rd != 0 { out.push_str(&format!("p.r[{}] = !({} | {});\n", rd, r_rs, r_rt)); } }
-            0x2A => { if rd != 0 { out.push_str(&format!("p.r[{}] = if ({} as i32) < ({} as i32) {{ 1 }} else {{ 0 }};\n", rd, r_rs, r_rt)); } }
-            0x2B => { if rd != 0 { out.push_str(&format!("p.r[{}] = if {} < {} {{ 1 }} else {{ 0 }};\n", rd, r_rs, r_rt)); } }
+            0x20 | 0x21 => {
+                if rd != 0 {
+                    written_reg = rd;
+                    match (c_rs, c_rt) {
+                        (Some(a), Some(b)) => {
+                            let res = a.wrapping_add(b);
+                            out.push_str(&format!("p.r[{}] = 0x{:08X};\n", rd, res));
+                            written_val = Some(res);
+                        }
+                        (Some(0), None) => out.push_str(&format!("p.r[{}] = {};\n", rd, r_rt)),
+                        (None, Some(0)) => out.push_str(&format!("p.r[{}] = {};\n", rd, r_rs)),
+                        _ => out.push_str(&format!("p.r[{}] = {}.wrapping_add({});\n", rd, r_rs, r_rt)),
+                    }
+                }
+            }
+            0x22 | 0x23 => {
+                if rd != 0 {
+                    written_reg = rd;
+                    match (c_rs, c_rt) {
+                        (Some(a), Some(b)) => {
+                            let res = a.wrapping_sub(b);
+                            out.push_str(&format!("p.r[{}] = 0x{:08X};\n", rd, res));
+                            written_val = Some(res);
+                        }
+                        (None, Some(0)) => out.push_str(&format!("p.r[{}] = {};\n", rd, r_rs)),
+                        _ => out.push_str(&format!("p.r[{}] = {}.wrapping_sub({});\n", rd, r_rs, r_rt)),
+                    }
+                }
+            }
+            0x24 => {
+                if rd != 0 {
+                    written_reg = rd;
+                    if let (Some(a), Some(b)) = (c_rs, c_rt) {
+                        let res = a & b;
+                        out.push_str(&format!("p.r[{}] = 0x{:08X};\n", rd, res));
+                        written_val = Some(res);
+                    } else {
+                        out.push_str(&format!("p.r[{}] = {} & {};\n", rd, r_rs, r_rt));
+                    }
+                }
+            }
+            0x25 => {
+                if rd != 0 {
+                    written_reg = rd;
+                    match (c_rs, c_rt) {
+                        (Some(a), Some(b)) => {
+                            let res = a | b;
+                            out.push_str(&format!("p.r[{}] = 0x{:08X};\n", rd, res));
+                            written_val = Some(res);
+                        }
+                        (Some(0), None) => out.push_str(&format!("p.r[{}] = {};\n", rd, r_rt)),
+                        (None, Some(0)) => out.push_str(&format!("p.r[{}] = {};\n", rd, r_rs)),
+                        _ => out.push_str(&format!("p.r[{}] = {} | {};\n", rd, r_rs, r_rt)),
+                    }
+                }
+            }
+            0x26 => {
+                if rd != 0 {
+                    written_reg = rd;
+                    if let (Some(a), Some(b)) = (c_rs, c_rt) {
+                        let res = a ^ b;
+                        out.push_str(&format!("p.r[{}] = 0x{:08X};\n", rd, res));
+                        written_val = Some(res);
+                    } else {
+                        out.push_str(&format!("p.r[{}] = {} ^ {};\n", rd, r_rs, r_rt));
+                    }
+                }
+            }
+            0x27 => {
+                if rd != 0 {
+                    written_reg = rd;
+                    if let (Some(a), Some(b)) = (c_rs, c_rt) {
+                        let res = !(a | b);
+                        out.push_str(&format!("p.r[{}] = 0x{:08X};\n", rd, res));
+                        written_val = Some(res);
+                    } else if c_rs == Some(0) {
+                        out.push_str(&format!("p.r[{}] = !{};\n", rd, r_rt));
+                    } else if c_rt == Some(0) {
+                        out.push_str(&format!("p.r[{}] = !{};\n", rd, r_rs));
+                    } else {
+                        out.push_str(&format!("p.r[{}] = !({} | {});\n", rd, r_rs, r_rt));
+                    }
+                }
+            }
+            0x2A => { if rd != 0 { written_reg = rd; out.push_str(&format!("p.r[{}] = if ({} as i32) < ({} as i32) {{ 1 }} else {{ 0 }};\n", rd, r_rs, r_rt)); } }
+            0x2B => { if rd != 0 { written_reg = rd; out.push_str(&format!("p.r[{}] = if {} < {} {{ 1 }} else {{ 0 }};\n", rd, r_rs, r_rt)); } }
             _ => { out.push_str(&format!("p.on_unhandled_op(0x{:08X}, 0x{:08X});\n", va, w)); }
         },
         8 | 9 => {
             if rt != 0 {
-                out.push_str(&format!("p.r[{}] = {}.wrapping_add(0x{:08X});\n", rt, r_rs, simm_u32));
+                written_reg = rt;
+                if let Some(a) = c_rs {
+                    let res = a.wrapping_add(simm_u32);
+                    out.push_str(&format!("p.r[{}] = 0x{:08X};\n", rt, res));
+                    written_val = Some(res);
+                } else if simm_u32 == 0 {
+                    out.push_str(&format!("p.r[{}] = {};\n", rt, r_rs));
+                } else {
+                    out.push_str(&format!("p.r[{}] = {}.wrapping_add(0x{:08X});\n", rt, r_rs, simm_u32));
+                }
             }
         }
         10 => {
             if rt != 0 {
+                written_reg = rt;
                 out.push_str(&format!("p.r[{}] = if ({} as i32) < {} {{ 1 }} else {{ 0 }};\n", rt, r_rs, simm));
             }
         }
         11 => {
             if rt != 0 {
+                written_reg = rt;
                 out.push_str(&format!("p.r[{}] = if {} < 0x{:08X} {{ 1 }} else {{ 0 }};\n", rt, r_rs, simm_u32));
             }
         }
-        12 => { if rt != 0 { out.push_str(&format!("p.r[{}] = {} & 0x{:X};\n", rt, r_rs, imm)); } }
-        13 => { if rt != 0 { out.push_str(&format!("p.r[{}] = {} | 0x{:X};\n", rt, r_rs, imm)); } }
-        14 => { if rt != 0 { out.push_str(&format!("p.r[{}] = {} ^ 0x{:X};\n", rt, r_rs, imm)); } }
-        15 => { if rt != 0 { out.push_str(&format!("p.r[{}] = 0x{:08X};\n", rt, imm << 16)); } }
+        12 => {
+            if rt != 0 {
+                written_reg = rt;
+                if let Some(a) = c_rs {
+                    let res = a & imm;
+                    out.push_str(&format!("p.r[{}] = 0x{:08X};\n", rt, res));
+                    written_val = Some(res);
+                } else {
+                    out.push_str(&format!("p.r[{}] = {} & 0x{:X};\n", rt, r_rs, imm));
+                }
+            }
+        }
+        13 => {
+            if rt != 0 {
+                written_reg = rt;
+                if let Some(a) = c_rs {
+                    let res = a | imm;
+                    out.push_str(&format!("p.r[{}] = 0x{:08X};\n", rt, res));
+                    written_val = Some(res);
+                } else if imm == 0 {
+                    out.push_str(&format!("p.r[{}] = {};\n", rt, r_rs));
+                } else {
+                    out.push_str(&format!("p.r[{}] = {} | 0x{:X};\n", rt, r_rs, imm));
+                }
+            }
+        }
+        14 => {
+            if rt != 0 {
+                written_reg = rt;
+                if let Some(a) = c_rs {
+                    let res = a ^ imm;
+                    out.push_str(&format!("p.r[{}] = 0x{:08X};\n", rt, res));
+                    written_val = Some(res);
+                } else {
+                    out.push_str(&format!("p.r[{}] = {} ^ 0x{:X};\n", rt, r_rs, imm));
+                }
+            }
+        }
+        15 => {
+            if rt != 0 {
+                written_reg = rt;
+                let res = imm << 16;
+                out.push_str(&format!("p.r[{}] = 0x{:08X};\n", rt, res));
+                written_val = Some(res);
+            }
+        }
         16 => {
             match rs {
-                0 => { if rt != 0 { out.push_str(&format!("p.r[{}] = p.cop0_read({});\n", rt, rd)); } }
+                0 => { if rt != 0 { written_reg = rt; out.push_str(&format!("p.r[{}] = p.cop0_read({});\n", rt, rd)); } }
                 4 => { out.push_str(&format!("p.cop0_write({}, {});\n", rd, r_rt)); }
                 16 if fn_code == 0x10 => { out.push_str("p.cop0_rfe();\n"); }
                 _ => {}
@@ -610,8 +816,8 @@ fn emit_non_branch_instr(out: &mut String, w: u32, va: u32, ov: Option<(u8, &str
                 out.push_str(&format!("p.gte.execute(0x{:08X});\n", w));
             } else {
                 match rs {
-                    0 => { if rt != 0 { out.push_str(&format!("p.r[{}] = p.gte.read_data({});\n", rt, rd)); } }
-                    2 => { if rt != 0 { out.push_str(&format!("p.r[{}] = p.gte.read_ctrl({});\n", rt, rd)); } }
+                    0 => { if rt != 0 { written_reg = rt; out.push_str(&format!("p.r[{}] = p.gte.read_data({});\n", rt, rd)); } }
+                    2 => { if rt != 0 { written_reg = rt; out.push_str(&format!("p.r[{}] = p.gte.read_ctrl({});\n", rt, rd)); } }
                     4 => { out.push_str(&format!("p.gte.write_data({}, {});\n", rd, r_rt)); }
                     6 => { out.push_str(&format!("p.gte.write_ctrl({}, {});\n", rd, r_rt)); }
                     _ => {}
@@ -619,40 +825,194 @@ fn emit_non_branch_instr(out: &mut String, w: u32, va: u32, ov: Option<(u8, &str
             }
         }
         32 => {
-            let expr = format!("(p.r8({}.wrapping_add(0x{:08X})) as i8 as i32) as u32", r_rs, simm_u32);
+            written_reg = rt;
+            let (ae, ca) = addr_expr(&r_rs, simm_u32, c_rs);
+            let expr = if let Some(addr) = ca {
+                let phys = addr & 0x1FFF_FFFF;
+                if phys < 0x0080_0000 {
+                    let wi = (phys >> 2) & 0x7_FFFF;
+                    let sh = (phys & 3) << 3;
+                    if sh == 0 {
+                        format!("(p.ram[0x{:X}] as i8 as i32) as u32", wi)
+                    } else {
+                        format!("((p.ram[0x{:X}] >> {}) as i8 as i32) as u32", wi, sh)
+                    }
+                } else {
+                    format!("(p.r8({}) as i8 as i32) as u32", ae)
+                }
+            } else {
+                format!("(p.r8({}) as i8 as i32) as u32", ae)
+            };
             if rt != 0 { out.push_str(&format!("p.r[{}] = {};\n", rt, expr)); } else { out.push_str(&format!("let _ = {};\n", expr)); }
         }
         33 => {
-            let expr = format!("(p.r16({}.wrapping_add(0x{:08X})) as i16 as i32) as u32", r_rs, simm_u32);
+            written_reg = rt;
+            let (ae, ca) = addr_expr(&r_rs, simm_u32, c_rs);
+            let expr = if let Some(addr) = ca {
+                let phys = addr & 0x1FFF_FFFE;
+                if phys < 0x0080_0000 {
+                    let wi = (phys >> 2) & 0x7_FFFF;
+                    let sh = (phys & 2) << 3;
+                    if sh == 0 {
+                        format!("(p.ram[0x{:X}] as i16 as i32) as u32", wi)
+                    } else {
+                        format!("((p.ram[0x{:X}] >> 16) as i16 as i32) as u32", wi)
+                    }
+                } else {
+                    format!("(p.r16({}) as i16 as i32) as u32", ae)
+                }
+            } else {
+                format!("(p.r16({}) as i16 as i32) as u32", ae)
+            };
             if rt != 0 { out.push_str(&format!("p.r[{}] = {};\n", rt, expr)); } else { out.push_str(&format!("let _ = {};\n", expr)); }
         }
         34 => {
-            if rt != 0 { out.push_str(&format!("p.r[{}] = p.op_lwl({}.wrapping_add(0x{:08X}), {});\n", rt, r_rs, simm_u32, r_rt)); }
+            written_reg = rt;
+            let (ae, _) = addr_expr(&r_rs, simm_u32, c_rs);
+            if rt != 0 { out.push_str(&format!("p.r[{}] = p.op_lwl({}, {});\n", rt, ae, r_rt)); }
         }
         35 => {
-            let expr = format!("p.r32({}.wrapping_add(0x{:08X}))", r_rs, simm_u32);
+            written_reg = rt;
+            let (ae, ca) = addr_expr(&r_rs, simm_u32, c_rs);
+            let expr = if let Some(addr) = ca {
+                let phys = addr & 0x1FFF_FFFC;
+                if phys < 0x0080_0000 {
+                    format!("p.ram[0x{:X}]", (phys >> 2) & 0x7_FFFF)
+                } else {
+                    format!("p.r32({})", ae)
+                }
+            } else {
+                format!("p.r32({})", ae)
+            };
             if rt != 0 { out.push_str(&format!("p.r[{}] = {};\n", rt, expr)); } else { out.push_str(&format!("let _ = {};\n", expr)); }
         }
         36 => {
-            let expr = format!("p.r8({}.wrapping_add(0x{:08X})) as u32", r_rs, simm_u32);
+            written_reg = rt;
+            let (ae, ca) = addr_expr(&r_rs, simm_u32, c_rs);
+            let expr = if let Some(addr) = ca {
+                let phys = addr & 0x1FFF_FFFF;
+                if phys < 0x0080_0000 {
+                    let wi = (phys >> 2) & 0x7_FFFF;
+                    let sh = (phys & 3) << 3;
+                    if sh == 0 {
+                        format!("p.ram[0x{:X}] & 0xFF", wi)
+                    } else {
+                        format!("(p.ram[0x{:X}] >> {}) & 0xFF", wi, sh)
+                    }
+                } else {
+                    format!("p.r8({}) as u32", ae)
+                }
+            } else {
+                format!("p.r8({}) as u32", ae)
+            };
             if rt != 0 { out.push_str(&format!("p.r[{}] = {};\n", rt, expr)); } else { out.push_str(&format!("let _ = {};\n", expr)); }
         }
         37 => {
-            let expr = format!("p.r16({}.wrapping_add(0x{:08X})) as u32", r_rs, simm_u32);
+            written_reg = rt;
+            let (ae, ca) = addr_expr(&r_rs, simm_u32, c_rs);
+            let expr = if let Some(addr) = ca {
+                let phys = addr & 0x1FFF_FFFE;
+                if phys < 0x0080_0000 {
+                    let wi = (phys >> 2) & 0x7_FFFF;
+                    let sh = (phys & 2) << 3;
+                    if sh == 0 {
+                        format!("p.ram[0x{:X}] & 0xFFFF", wi)
+                    } else {
+                        format!("p.ram[0x{:X}] >> 16", wi)
+                    }
+                } else {
+                    format!("p.r16({}) as u32", ae)
+                }
+            } else {
+                format!("p.r16({}) as u32", ae)
+            };
             if rt != 0 { out.push_str(&format!("p.r[{}] = {};\n", rt, expr)); } else { out.push_str(&format!("let _ = {};\n", expr)); }
         }
         38 => {
-            if rt != 0 { out.push_str(&format!("p.r[{}] = p.op_lwr({}.wrapping_add(0x{:08X}), {});\n", rt, r_rs, simm_u32, r_rt)); }
+            written_reg = rt;
+            let (ae, _) = addr_expr(&r_rs, simm_u32, c_rs);
+            if rt != 0 { out.push_str(&format!("p.r[{}] = p.op_lwr({}, {});\n", rt, ae, r_rt)); }
         }
-        40 => { out.push_str(&format!("p.w8({}.wrapping_add(0x{:08X}), {} as u8);\n", r_rs, simm_u32, r_rt)); }
-        41 => { out.push_str(&format!("p.w16({}.wrapping_add(0x{:08X}), {} as u16);\n", r_rs, simm_u32, r_rt)); }
-        42 => { out.push_str(&format!("p.op_swl({}.wrapping_add(0x{:08X}), {});\n", r_rs, simm_u32, r_rt)); }
-        43 => { out.push_str(&format!("p.w32({}.wrapping_add(0x{:08X}), {});\n", r_rs, simm_u32, r_rt)); }
-        46 => { out.push_str(&format!("p.op_swr({}.wrapping_add(0x{:08X}), {});\n", r_rs, simm_u32, r_rt)); }
-        50 => { out.push_str(&format!("let v_c2 = p.r32({}.wrapping_add(0x{:08X})); p.gte.write_data({}, v_c2);\n", r_rs, simm_u32, rt)); }
-        58 => { out.push_str(&format!("let v_c2 = p.gte.read_data({}); p.w32({}.wrapping_add(0x{:08X}), v_c2);\n", rt, r_rs, simm_u32)); }
+        40 => {
+            let (ae, ca) = addr_expr(&r_rs, simm_u32, c_rs);
+            if let Some(addr) = ca {
+                let phys = addr & 0x1FFF_FFFF;
+                if phys < 0x0080_0000 {
+                    out.push_str(&format!("p.w8_ram(0x{:X}, {}, {} as u8);\n", (phys >> 2) & 0x7_FFFF, (phys & 3) << 3, r_rt));
+                } else {
+                    out.push_str(&format!("p.w8({}, {} as u8);\n", ae, r_rt));
+                }
+            } else {
+                out.push_str(&format!("p.w8({}, {} as u8);\n", ae, r_rt));
+            }
+        }
+        41 => {
+            let (ae, ca) = addr_expr(&r_rs, simm_u32, c_rs);
+            if let Some(addr) = ca {
+                let phys = addr & 0x1FFF_FFFE;
+                if phys < 0x0080_0000 {
+                    out.push_str(&format!("p.w16_ram(0x{:X}, {}, {} as u16);\n", (phys >> 2) & 0x7_FFFF, (phys & 2) << 3, r_rt));
+                } else {
+                    out.push_str(&format!("p.w16({}, {} as u16);\n", ae, r_rt));
+                }
+            } else {
+                out.push_str(&format!("p.w16({}, {} as u16);\n", ae, r_rt));
+            }
+        }
+        42 => {
+            let (ae, _) = addr_expr(&r_rs, simm_u32, c_rs);
+            out.push_str(&format!("p.op_swl({}, {});\n", ae, r_rt));
+        }
+        43 => {
+            let (ae, ca) = addr_expr(&r_rs, simm_u32, c_rs);
+            if let Some(addr) = ca {
+                let phys = addr & 0x1FFF_FFFC;
+                if phys < 0x0080_0000 {
+                    out.push_str(&format!("p.w32_ram(0x{:X}, {});\n", (phys >> 2) & 0x7_FFFF, r_rt));
+                } else {
+                    out.push_str(&format!("p.w32({}, {});\n", ae, r_rt));
+                }
+            } else {
+                out.push_str(&format!("p.w32({}, {});\n", ae, r_rt));
+            }
+        }
+        46 => {
+            let (ae, _) = addr_expr(&r_rs, simm_u32, c_rs);
+            out.push_str(&format!("p.op_swr({}, {});\n", ae, r_rt));
+        }
+        50 => {
+            let (ae, ca) = addr_expr(&r_rs, simm_u32, c_rs);
+            if let Some(addr) = ca {
+                let phys = addr & 0x1FFF_FFFC;
+                if phys < 0x0080_0000 {
+                    out.push_str(&format!("p.gte.write_data({}, p.ram[0x{:X}]);\n", rt, (phys >> 2) & 0x7_FFFF));
+                } else {
+                    out.push_str(&format!("let v_c2 = p.r32({}); p.gte.write_data({}, v_c2);\n", ae, rt));
+                }
+            } else {
+                out.push_str(&format!("let v_c2 = p.r32({}); p.gte.write_data({}, v_c2);\n", ae, rt));
+            }
+        }
+        58 => {
+            let (ae, ca) = addr_expr(&r_rs, simm_u32, c_rs);
+            if let Some(addr) = ca {
+                let phys = addr & 0x1FFF_FFFC;
+                if phys < 0x0080_0000 {
+                    out.push_str(&format!("let v_c2 = p.gte.read_data({}); p.w32_ram(0x{:X}, v_c2);\n", rt, (phys >> 2) & 0x7_FFFF));
+                } else {
+                    out.push_str(&format!("let v_c2 = p.gte.read_data({}); p.w32({}, v_c2);\n", rt, ae));
+                }
+            } else {
+                out.push_str(&format!("let v_c2 = p.gte.read_data({}); p.w32({}, v_c2);\n", rt, ae));
+            }
+        }
         _ => { out.push_str(&format!("p.on_unhandled_op(0x{:08X}, 0x{:08X});\n", va, w)); }
     }
+
+    if written_reg != 0 {
+        cv[written_reg as usize] = written_val;
+    }
+    cv[0] = Some(0);
 }
 
 fn emit_branch_cond(w: u32, ov: Option<(u8, &str)>) -> (String, bool) {
@@ -685,6 +1045,7 @@ fn emit_block(
     term: TermKind,
     fn_start: u32,
     fn_end: u32,
+    can_loop: bool,
     load_hazard_count: &mut usize,
 ) {
     let mut vas: Vec<u32> = Vec::new();
@@ -706,7 +1067,15 @@ fn emit_block(
 
     let total_cycles = (vas.len() + if has_delay { 1 } else { 0 }) as u64;
     out.push_str(&format!("            0x{:08X} => {{\n", start_va));
-    out.push_str(&format!("                p.cycles += {};\n", total_cycles));
+    if can_loop {
+        out.push_str(&format!("                cyc += {};\n", total_cycles));
+    } else {
+        out.push_str(&format!("                p.cycles += {};\n", total_cycles));
+    }
+
+    // Intra-block constant propagation table (r[0] is always 0)
+    let mut cv: [Option<u32>; 32] = [None; 32];
+    cv[0] = Some(0);
 
     // Emit body instructions with compile-time R3000A load-delay-slot resolution
     let mut i = 0usize;
@@ -749,7 +1118,7 @@ fn emit_block(
         }
 
         out.push_str("                ");
-        emit_non_branch_instr(out, w, cur_va, ov_ref);
+        emit_non_branch_instr(out, w, cur_va, ov_ref, &mut cv);
         pending_ld = next_pending;
         i += 1;
     }
@@ -762,35 +1131,41 @@ fn emit_block(
         0
     };
 
+    let flush_cyc = if can_loop { "p.cycles = cyc; " } else { "" };
+
     match term {
         TermKind::Fallthrough(next) => {
-            out.push_str(&format!("                p.pc = 0x{:08X};\n", next));
-            if next < fn_start || next > fn_end {
-                out.push_str("                return;\n");
-            } else if next <= start_va {
-                out.push_str("                if p.cycles >= p.next_event { return; }\n");
+            if !can_loop || next < fn_start || next > fn_end {
+                out.push_str(&format!("                {}p.pc = 0x{:08X}; return;\n", flush_cyc, next));
+            } else {
+                out.push_str(&format!("                cur_pc = 0x{:08X};\n", next));
+                if next <= start_va {
+                    out.push_str("                if cyc >= next_ev { p.cycles = cyc; p.pc = cur_pc; return; }\n");
+                }
             }
         }
         TermKind::Jump(target) => {
             if delay_w != 0 {
                 out.push_str("                ");
-                emit_non_branch_instr(out, delay_w, delay_va, None);
+                emit_non_branch_instr(out, delay_w, delay_va, None, &mut cv);
             }
-            out.push_str(&format!("                p.pc = 0x{:08X};\n", target));
-            if target < fn_start || target > fn_end {
-                out.push_str("                return;\n");
-            } else if target <= start_va {
-                out.push_str("                if p.cycles >= p.next_event { return; }\n");
+            if !can_loop || target < fn_start || target > fn_end {
+                out.push_str(&format!("                {}p.pc = 0x{:08X}; return;\n", flush_cyc, target));
+            } else {
+                out.push_str(&format!("                cur_pc = 0x{:08X};\n", target));
+                if target <= start_va {
+                    out.push_str("                if cyc >= next_ev { p.cycles = cyc; p.pc = cur_pc; return; }\n");
+                }
             }
         }
         TermKind::Jal(target, ret_addr) => {
             out.push_str(&format!("                p.r[31] = 0x{:08X};\n", ret_addr));
+            cv[31] = Some(ret_addr);
             if delay_w != 0 {
                 out.push_str("                ");
-                emit_non_branch_instr(out, delay_w, delay_va, None);
+                emit_non_branch_instr(out, delay_w, delay_va, None, &mut cv);
             }
-            out.push_str(&format!("                p.pc = 0x{:08X};\n", target));
-            out.push_str("                return;\n");
+            out.push_str(&format!("                {}p.pc = 0x{:08X}; return;\n", flush_cyc, target));
         }
         TermKind::Branch(taken, fall) => {
             let term_w = read_word(exe, end_va);
@@ -798,25 +1173,45 @@ fn emit_block(
             out.push_str(&format!("                let b_taken = {};\n", cond));
             if is_link {
                 out.push_str(&format!("                p.r[31] = 0x{:08X};\n", fall));
+                cv[31] = Some(fall);
             }
             if delay_w != 0 {
                 out.push_str("                ");
-                emit_non_branch_instr(out, delay_w, delay_va, None);
+                emit_non_branch_instr(out, delay_w, delay_va, None, &mut cv);
             }
-            out.push_str(&format!(
-                "                p.pc = if b_taken {{ 0x{:08X} }} else {{ 0x{:08X} }};\n",
-                taken, fall
-            ));
-            let stay_taken = taken >= fn_start && taken <= fn_end;
-            let stay_fall = fall >= fn_start && fall <= fn_end;
+            let stay_taken = can_loop && taken >= fn_start && taken <= fn_end;
+            let stay_fall = can_loop && fall >= fn_start && fall <= fn_end;
             if !stay_taken && !stay_fall {
-                out.push_str("                return;\n");
+                out.push_str(&format!(
+                    "                {}p.pc = if b_taken {{ 0x{:08X} }} else {{ 0x{:08X} }}; return;\n",
+                    flush_cyc, taken, fall
+                ));
             } else if !stay_taken {
-                out.push_str("                if b_taken { return; }\n");
+                out.push_str(&format!(
+                    "                if b_taken {{ {}p.pc = 0x{:08X}; return; }}\n",
+                    flush_cyc, taken
+                ));
+                out.push_str(&format!("                cur_pc = 0x{:08X};\n", fall));
+                if fall <= start_va {
+                    out.push_str("                if cyc >= next_ev { p.cycles = cyc; p.pc = cur_pc; return; }\n");
+                }
             } else if !stay_fall {
-                out.push_str("                if !b_taken { return; }\n");
-            } else if taken <= start_va || fall <= start_va {
-                out.push_str("                if p.cycles >= p.next_event { return; }\n");
+                out.push_str(&format!(
+                    "                if !b_taken {{ {}p.pc = 0x{:08X}; return; }}\n",
+                    flush_cyc, fall
+                ));
+                out.push_str(&format!("                cur_pc = 0x{:08X};\n", taken));
+                if taken <= start_va {
+                    out.push_str("                if cyc >= next_ev { p.cycles = cyc; p.pc = cur_pc; return; }\n");
+                }
+            } else {
+                out.push_str(&format!(
+                    "                cur_pc = if b_taken {{ 0x{:08X} }} else {{ 0x{:08X} }};\n",
+                    taken, fall
+                ));
+                if taken <= start_va || fall <= start_va {
+                    out.push_str("                if cyc >= next_ev { p.cycles = cyc; p.pc = cur_pc; return; }\n");
+                }
             }
         }
         TermKind::Jr(rs) => {
@@ -824,37 +1219,36 @@ fn emit_block(
             out.push_str(&format!("                let j_tgt = {};\n", tgt));
             if delay_w != 0 {
                 out.push_str("                ");
-                emit_non_branch_instr(out, delay_w, delay_va, None);
+                emit_non_branch_instr(out, delay_w, delay_va, None, &mut cv);
             }
-            out.push_str("                p.pc = j_tgt;\n");
-            out.push_str("                return;\n");
+            out.push_str(&format!("                {}p.pc = j_tgt; return;\n", flush_cyc));
         }
         TermKind::Jalr(rs, rd, ret_addr) => {
             let tgt = reg_expr(rs, term_ov);
             out.push_str(&format!("                let j_tgt = {};\n", tgt));
             if rd != 0 {
                 out.push_str(&format!("                p.r[{}] = 0x{:08X};\n", rd, ret_addr));
+                cv[rd as usize] = Some(ret_addr);
             }
             if delay_w != 0 {
                 out.push_str("                ");
-                emit_non_branch_instr(out, delay_w, delay_va, None);
+                emit_non_branch_instr(out, delay_w, delay_va, None, &mut cv);
             }
-            out.push_str("                p.pc = j_tgt;\n");
-            out.push_str("                return;\n");
+            out.push_str(&format!("                {}p.pc = j_tgt; return;\n", flush_cyc));
         }
         TermKind::Syscall => {
-            out.push_str(&format!("                p.on_syscall(0x{:08X});\n", end_va));
-            out.push_str("                return;\n");
+            out.push_str(&format!("                {}p.on_syscall(0x{:08X}); return;\n", flush_cyc, end_va));
         }
         TermKind::Break => {
-            out.push_str(&format!("                p.on_break(0x{:08X});\n", end_va));
-            out.push_str("                return;\n");
+            out.push_str(&format!("                {}p.on_break(0x{:08X}); return;\n", flush_cyc, end_va));
         }
         TermKind::Rfe => {
             out.push_str("                p.cop0_rfe();\n");
-            out.push_str(&format!("                p.pc = 0x{:08X};\n", end_va + 4));
-            if end_va + 4 < fn_start || end_va + 4 > fn_end {
-                out.push_str("                return;\n");
+            let next = end_va + 4;
+            if !can_loop || next < fn_start || next > fn_end {
+                out.push_str(&format!("                {}p.pc = 0x{:08X}; return;\n", flush_cyc, next));
+            } else {
+                out.push_str(&format!("                cur_pc = 0x{:08X};\n", next));
             }
         }
     }
@@ -864,6 +1258,7 @@ fn emit_block(
 
 struct FnGroup {
     name: String,
+    page: u32,
     min_pc: u32,
     max_pc: u32,
     blocks: Vec<(u32, u32, TermKind)>,
@@ -871,8 +1266,7 @@ struct FnGroup {
 
 struct ChunkFile {
     mod_name: String,
-    min_pc: u32,
-    max_pc: u32,
+    page: u32,
     fns: Vec<FnGroup>,
 }
 
@@ -941,19 +1335,25 @@ fn main() {
         block_list.push((start, end, term));
     }
 
-    // Group basic blocks into bounded Rust functions
+    // Group basic blocks into bounded Rust functions aligned to 8 KiB pages
+    // so top-level dispatch compiles to a single O(1) page jump table.
     let mut fn_groups: Vec<FnGroup> = Vec::new();
     let mut cur_blocks: Vec<(u32, u32, TermKind)> = Vec::new();
     let mut cur_instrs = 0usize;
+    let mut cur_page = 0u32;
     for blk in block_list {
+        let blk_page = (blk.0 - PAGE_BASE) >> PAGE_SHIFT;
         let blk_instrs = ((blk.1 - blk.0) / 4 + 2) as usize;
         if !cur_blocks.is_empty()
-            && (cur_blocks.len() >= MAX_BLOCKS_PER_FN || cur_instrs + blk_instrs > MAX_INSTRS_PER_FN)
+            && (blk_page != cur_page
+                || cur_blocks.len() >= MAX_BLOCKS_PER_FN
+                || cur_instrs + blk_instrs > MAX_INSTRS_PER_FN)
         {
             let min_pc = cur_blocks[0].0;
             let max_pc = cur_blocks.last().unwrap().0;
             fn_groups.push(FnGroup {
                 name: format!("f_{:08x}", min_pc),
+                page: cur_page,
                 min_pc,
                 max_pc,
                 blocks: cur_blocks,
@@ -961,6 +1361,7 @@ fn main() {
             cur_blocks = Vec::new();
             cur_instrs = 0;
         }
+        cur_page = blk_page;
         cur_blocks.push(blk);
         cur_instrs += blk_instrs;
     }
@@ -969,39 +1370,24 @@ fn main() {
         let max_pc = cur_blocks.last().unwrap().0;
         fn_groups.push(FnGroup {
             name: format!("f_{:08x}", min_pc),
+            page: cur_page,
             min_pc,
             max_pc,
             blocks: cur_blocks,
         });
     }
 
-    // Group functions into chunk files
-    let mut chunks: Vec<ChunkFile> = Vec::new();
-    let mut cur_fns: Vec<FnGroup> = Vec::new();
+    // Group functions into 1 chunk file per non-empty 8 KiB page
+    let mut page_map: BTreeMap<u32, Vec<FnGroup>> = BTreeMap::new();
     for fg in fn_groups {
-        if cur_fns.len() >= MAX_FNS_PER_CHUNK {
-            let idx = chunks.len();
-            let min_pc = cur_fns[0].min_pc;
-            let max_pc = cur_fns.last().unwrap().max_pc;
-            chunks.push(ChunkFile {
-                mod_name: format!("c_{:02}", idx),
-                min_pc,
-                max_pc,
-                fns: cur_fns,
-            });
-            cur_fns = Vec::new();
-        }
-        cur_fns.push(fg);
+        page_map.entry(fg.page).or_default().push(fg);
     }
-    if !cur_fns.is_empty() {
-        let idx = chunks.len();
-        let min_pc = cur_fns[0].min_pc;
-        let max_pc = cur_fns.last().unwrap().max_pc;
+    let mut chunks: Vec<ChunkFile> = Vec::new();
+    for (page, fns) in page_map {
         chunks.push(ChunkFile {
-            mod_name: format!("c_{:02}", idx),
-            min_pc,
-            max_pc,
-            fns: cur_fns,
+            mod_name: format!("c_{:02}", page),
+            page,
+            fns,
         });
     }
 
@@ -1043,11 +1429,27 @@ fn main() {
                 TermKind::Rfe => (b_end + 4) >= fg.min_pc && (b_end + 4) <= fg.max_pc,
                 _ => false,
             });
+            let has_back_edge = can_loop
+                && fg.blocks.iter().any(|&(b_start, _, term)| match term {
+                    TermKind::Fallthrough(next) => next >= fg.min_pc && next <= b_start,
+                    TermKind::Jump(target) => target >= fg.min_pc && target <= b_start,
+                    TermKind::Branch(taken, fall) => {
+                        let st = taken >= fg.min_pc && taken <= fg.max_pc;
+                        let sf = fall >= fg.min_pc && fall <= fg.max_pc;
+                        (st && taken <= b_start) || (sf && fall <= b_start)
+                    }
+                    _ => false,
+                });
             s.push_str(&format!("pub fn {}(p: &mut Psx) {{\n", fg.name));
             if can_loop {
+                s.push_str("    let mut cur_pc = p.pc;\n");
+                s.push_str("    let mut cyc = p.cycles;\n");
+                if has_back_edge {
+                    s.push_str("    let next_ev = p.next_event;\n");
+                }
                 s.push_str("    let mut ran = false;\n");
                 s.push_str("    loop {\n");
-                s.push_str("        match p.pc {\n");
+                s.push_str("        match cur_pc {\n");
             } else {
                 s.push_str("    match p.pc {\n");
             }
@@ -1060,11 +1462,12 @@ fn main() {
                     term,
                     fg.min_pc,
                     fg.max_pc,
+                    can_loop,
                     &mut load_hazard_count,
                 );
             }
             if can_loop {
-                s.push_str("            _ => { if !ran { p.on_uncompiled(); } return; }\n");
+                s.push_str("            _ => { p.cycles = cyc; p.pc = cur_pc; if !ran { p.on_uncompiled(); } return; }\n");
                 s.push_str("        }\n");
                 s.push_str("        ran = true;\n");
                 s.push_str("    }\n");
@@ -1080,53 +1483,53 @@ fn main() {
         fs::write(&path, s).expect("write chunk file");
     }
 
-    // Write top-level dispatch.rs (split into 4 sub-dispatchers to stay well under
-    // GamePKG's per-expression syntax complexity budget)
+    // Write top-level O(1) page-table dispatch.rs (split into 2 flat match tables
+    // to stay well under GamePKG's per-expression syntax complexity budget)
+    let split_page = chunks.last().map(|c| (c.page + 1) / 2).unwrap_or(38);
     let mut disp = String::with_capacity(16 * 1024);
-    disp.push_str("// Top-level static PC dispatcher for Twisted Metal 2 (USA) (SCUS_943.06).\n");
+    disp.push_str("// Top-level O(1) page-bucketed static PC dispatcher for Twisted Metal 2 (USA).\n");
     disp.push_str("// Zero runtime instruction fetch or opcode decode.\n\n");
     disp.push_str("use crate::psx::Psx;\n\n");
-    let chunk_items: Vec<(u32, u32, String)> = chunks
-        .iter()
-        .map(|c| {
-            (
-                c.min_pc,
-                c.max_pc,
-                format!("crate::recomp::{}::dispatch(p)", c.mod_name),
-            )
-        })
-        .collect();
-    let q_size = (chunk_items.len() + 3) / 4;
-    let mut top_items: Vec<(u32, u32, String)> = Vec::new();
-    for (qi, slice) in chunk_items.chunks(q_size).enumerate() {
-        let fn_name = format!("dispatch_q{}", qi);
-        disp.push_str(&format!("fn {}(p: &mut Psx, v_pc: u32) {{\n", fn_name));
-        emit_dispatch_tree(&mut disp, slice, 4);
-        disp.push_str("    p.on_uncompiled();\n");
-        disp.push_str("}\n\n");
-        top_items.push((slice[0].0, slice.last().unwrap().1, format!("{}(p, v_pc)", fn_name)));
+
+    disp.push_str("fn dispatch_lo(p: &mut Psx, page: u32) {\n");
+    disp.push_str("    match page {\n");
+    for c in &chunks {
+        if c.page < split_page {
+            disp.push_str(&format!("        {} => crate::recomp::{}::dispatch(p),\n", c.page, c.mod_name));
+        }
     }
+    disp.push_str("        _ => p.on_uncompiled(),\n");
+    disp.push_str("    }\n");
+    disp.push_str("}\n\n");
+
+    disp.push_str("fn dispatch_hi(p: &mut Psx, page: u32) {\n");
+    disp.push_str("    match page {\n");
+    for c in &chunks {
+        if c.page >= split_page {
+            disp.push_str(&format!("        {} => crate::recomp::{}::dispatch(p),\n", c.page, c.mod_name));
+        }
+    }
+    disp.push_str("        _ => p.on_uncompiled(),\n");
+    disp.push_str("    }\n");
+    disp.push_str("}\n\n");
+
     disp.push_str("pub fn dispatch(p: &mut Psx) {\n");
     disp.push_str("    let v_pc = (p.pc & 0x1FFF_FFFF) | 0x8000_0000;\n");
-    disp.push_str("    if v_pc == 0x8000_00A0 {\n");
-    disp.push_str("        p.bios_call(0xA0);\n");
-    disp.push_str("        return;\n");
-    disp.push_str("    }\n");
-    disp.push_str("    if v_pc == 0x8000_00B0 {\n");
-    disp.push_str("        p.bios_call(0xB0);\n");
-    disp.push_str("        return;\n");
-    disp.push_str("    }\n");
-    disp.push_str("    if v_pc == 0x8000_00C0 {\n");
-    disp.push_str("        p.bios_call(0xC0);\n");
-    disp.push_str("        return;\n");
-    disp.push_str("    }\n");
-    disp.push_str("    if v_pc == 0x8000_0080 {\n");
-    disp.push_str("        p.bios_exception_return();\n");
+    disp.push_str(&format!("    if v_pc < 0x{:08X} {{\n", PAGE_BASE));
+    disp.push_str("        if v_pc == 0x8000_00A0 { p.bios_call(0xA0); return; }\n");
+    disp.push_str("        if v_pc == 0x8000_00B0 { p.bios_call(0xB0); return; }\n");
+    disp.push_str("        if v_pc == 0x8000_00C0 { p.bios_call(0xC0); return; }\n");
+    disp.push_str("        if v_pc == 0x8000_0080 { p.bios_exception_return(); return; }\n");
+    disp.push_str("        p.on_uncompiled();\n");
     disp.push_str("        return;\n");
     disp.push_str("    }\n");
     disp.push_str("    p.pc = v_pc;\n");
-    emit_dispatch_tree(&mut disp, &top_items, 4);
-    disp.push_str("    p.on_uncompiled();\n");
+    disp.push_str(&format!("    let page = (v_pc - 0x{:08X}) >> {};\n", PAGE_BASE, PAGE_SHIFT));
+    disp.push_str(&format!("    if page < {} {{\n", split_page));
+    disp.push_str("        dispatch_lo(p, page);\n");
+    disp.push_str("    } else {\n");
+    disp.push_str("        dispatch_hi(p, page);\n");
+    disp.push_str("    }\n");
     disp.push_str("}\n");
     fs::write(out_dir.join("dispatch.rs"), disp).expect("write dispatch.rs");
 

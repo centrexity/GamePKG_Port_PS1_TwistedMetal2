@@ -55,27 +55,37 @@ pub fn fit_aspect_rect(win_w: u32, win_h: u32, widescreen: bool) -> [f32; 4] {
 }
 
 // Convert 8 PS1 15-bit pixels (0BBBBBGGGGGRRRRR) to 8 packed RGBA8 u32s using GamePKG
-// 8-lane SIMD (`simd_u32x8_and`, `simd_u32x8_or`, `simd_u32x8_shl`, `simd_u32x8_shr`).
+// 8-lane SIMD (11-op exact expansion: hi = R<<3 | G<<6 | B<<9; packed = hi | ((hi>>5)&0x070707) | alpha).
 fn convert_8_rgb15_to_rgba(src: [u32; 8], out: &mut [u8]) {
-    let mask5 = [31u32; 8];
-    let r5 = gamepkg::simd_u32x8_and(src, mask5);
-    let g5 = gamepkg::simd_u32x8_and(gamepkg::simd_u32x8_shr(src, 5), mask5);
-    let b5 = gamepkg::simd_u32x8_and(gamepkg::simd_u32x8_shr(src, 10), mask5);
+    let mr = [0x001Fu32; 8];
+    let mg = [0x03E0u32; 8];
+    let mb = [0x7C00u32; 8];
+    let mlo = [0x0007_0707u32; 8];
+    let alpha = [0xFF00_0000u32; 8];
 
-    // Expand 5-bit [0..31] -> 8-bit [0..255]: (c << 3) | (c >> 2)
-    let red8 = gamepkg::simd_u32x8_or(gamepkg::simd_u32x8_shl(r5, 3), gamepkg::simd_u32x8_shr(r5, 2));
-    let grn8 = gamepkg::simd_u32x8_or(gamepkg::simd_u32x8_shl(g5, 3), gamepkg::simd_u32x8_shr(g5, 2));
-    let blu8 = gamepkg::simd_u32x8_or(gamepkg::simd_u32x8_shl(b5, 3), gamepkg::simd_u32x8_shr(b5, 2));
+    let r_hi = gamepkg::simd_u32x8_shl(gamepkg::simd_u32x8_and(src, mr), 3);
+    let g_hi = gamepkg::simd_u32x8_shl(gamepkg::simd_u32x8_and(src, mg), 6);
+    let b_hi = gamepkg::simd_u32x8_shl(gamepkg::simd_u32x8_and(src, mb), 9);
+    let hi = gamepkg::simd_u32x8_or(gamepkg::simd_u32x8_or(r_hi, g_hi), b_hi);
+    let lo = gamepkg::simd_u32x8_and(gamepkg::simd_u32x8_shr(hi, 5), mlo);
+    let packed = gamepkg::simd_u32x8_or(gamepkg::simd_u32x8_or(hi, lo), alpha);
 
-    let mut k = 0usize;
-    while k < 8 {
-        let o = k * 4;
-        out[o] = red8[k] as u8;
-        out[o + 1] = grn8[k] as u8;
-        out[o + 2] = blu8[k] as u8;
-        out[o + 3] = 255;
-        k += 1;
-    }
+    let b0 = u32::to_le_bytes(packed[0]);
+    let b1 = u32::to_le_bytes(packed[1]);
+    let b2 = u32::to_le_bytes(packed[2]);
+    let b3 = u32::to_le_bytes(packed[3]);
+    let b4 = u32::to_le_bytes(packed[4]);
+    let b5 = u32::to_le_bytes(packed[5]);
+    let b6 = u32::to_le_bytes(packed[6]);
+    let b7 = u32::to_le_bytes(packed[7]);
+    out[0..4].copy_from_slice(&b0);
+    out[4..8].copy_from_slice(&b1);
+    out[8..12].copy_from_slice(&b2);
+    out[12..16].copy_from_slice(&b3);
+    out[16..20].copy_from_slice(&b4);
+    out[20..24].copy_from_slice(&b5);
+    out[24..28].copy_from_slice(&b6);
+    out[28..32].copy_from_slice(&b7);
 }
 
 // Extract the PS1 GPU's active display window into an RGBA8 buffer at the internal
@@ -102,28 +112,51 @@ pub fn render_gpu_rgba(gpu: &Gpu, out: &mut Vec<u8>) -> (u32, u32) {
         if out.len() != need {
             out.resize(need, 0u8);
         }
+        let max_hw = ((w * 3) >> 1) + 2;
+        let contig_24 = gpu.disp_x + max_hw <= VRAM_W && (w & 1) == 0;
         let mut y = 0usize;
         while y < h {
             let vy = (gpu.disp_y + y) & 511;
             let vrow = vy * VRAM_W;
             let dst_row = y * w * 4;
-            let mut x = 0usize;
-            while x < w {
-                let byte_off = x * 3;
-                let hword_off = byte_off >> 1;
-                let w0 = gpu.vram[vrow + ((gpu.disp_x + hword_off) & 1023)];
-                let w1 = gpu.vram[vrow + ((gpu.disp_x + hword_off + 1) & 1023)];
-                let (r, g, b) = if (byte_off & 1) == 0 {
-                    ((w0 & 0xFF) as u8, (w0 >> 8) as u8, (w1 & 0xFF) as u8)
-                } else {
-                    ((w0 >> 8) as u8, (w1 & 0xFF) as u8, (w1 >> 8) as u8)
-                };
-                let o = dst_row + x * 4;
-                out[o] = r;
-                out[o + 1] = g;
-                out[o + 2] = b;
-                out[o + 3] = 255;
-                x += 1;
+            if contig_24 {
+                let s_slice = &gpu.vram[vrow + gpu.disp_x..vrow + gpu.disp_x + max_hw];
+                let d_slice = &mut out[dst_row..dst_row + w * 4];
+                let mut x = 0usize;
+                let mut hi = 0usize;
+                while x < w {
+                    let w0 = s_slice[hi] as u32;
+                    let w1 = s_slice[hi + 1] as u32;
+                    let w2 = s_slice[hi + 2] as u32;
+                    let p0 = w0 | ((w1 & 0xFF) << 16) | 0xFF00_0000;
+                    let p1 = (w1 >> 8) | (w2 << 8) | 0xFF00_0000;
+                    let o = x * 4;
+                    let pb0 = u32::to_le_bytes(p0);
+                    let pb1 = u32::to_le_bytes(p1);
+                    d_slice[o..o + 4].copy_from_slice(&pb0);
+                    d_slice[o + 4..o + 8].copy_from_slice(&pb1);
+                    x += 2;
+                    hi += 3;
+                }
+            } else {
+                let mut x = 0usize;
+                while x < w {
+                    let byte_off = x * 3;
+                    let hword_off = byte_off >> 1;
+                    let w0 = gpu.vram[vrow + ((gpu.disp_x + hword_off) & 1023)];
+                    let w1 = gpu.vram[vrow + ((gpu.disp_x + hword_off + 1) & 1023)];
+                    let (r, g, b) = if (byte_off & 1) == 0 {
+                        ((w0 & 0xFF) as u8, (w0 >> 8) as u8, (w1 & 0xFF) as u8)
+                    } else {
+                        ((w0 >> 8) as u8, (w1 & 0xFF) as u8, (w1 >> 8) as u8)
+                    };
+                    let o = dst_row + x * 4;
+                    out[o] = r;
+                    out[o + 1] = g;
+                    out[o + 2] = b;
+                    out[o + 3] = 255;
+                    x += 1;
+                }
             }
             y += 1;
         }
@@ -144,37 +177,73 @@ pub fn render_gpu_rgba(gpu: &Gpu, out: &mut Vec<u8>) -> (u32, u32) {
     let dy0 = gpu.disp_y * s;
     let mask_x = src_stride - 1;
     let mask_y = (512 * s) - 1;
-    let src_buf: &[u16] = if s > 1 { &gpu.hires_vram } else { &gpu.vram };
+    let src_buf: &[u16] = if s > 1 { &gpu.hires_vram[..] } else { &gpu.vram[..] };
+    let contig = dx0 + out_w <= src_stride;
 
     let mut y = 0usize;
     while y < out_h {
         let sy = (dy0 + y) & mask_y;
         let srow = sy * src_stride;
         let drow = y * out_w * 4;
-        let mut x = 0usize;
-        while x + 8 <= out_w {
-            let mut batch = [0u32; 8];
-            let mut k = 0usize;
-            while k < 8 {
-                let sx = (dx0 + x + k) & mask_x;
-                batch[k] = src_buf[srow + sx] as u32;
-                k += 1;
+        if contig {
+            let s_line = &src_buf[srow + dx0..srow + dx0 + out_w];
+            let d_line = &mut out[drow..drow + out_w * 4];
+            let mut x = 0usize;
+            while x + 8 <= out_w {
+                let batch = [
+                    s_line[x] as u32,
+                    s_line[x + 1] as u32,
+                    s_line[x + 2] as u32,
+                    s_line[x + 3] as u32,
+                    s_line[x + 4] as u32,
+                    s_line[x + 5] as u32,
+                    s_line[x + 6] as u32,
+                    s_line[x + 7] as u32,
+                ];
+                let o = x * 4;
+                convert_8_rgb15_to_rgba(batch, &mut d_line[o..o + 32]);
+                x += 8;
             }
-            convert_8_rgb15_to_rgba(batch, &mut out[drow + x * 4..drow + (x + 8) * 4]);
-            x += 8;
-        }
-        while x < out_w {
-            let sx = (dx0 + x) & mask_x;
-            let c = src_buf[srow + sx] as u32;
-            let r5 = c & 31;
-            let g5 = (c >> 5) & 31;
-            let b5 = (c >> 10) & 31;
-            let o = drow + x * 4;
-            out[o] = ((r5 << 3) | (r5 >> 2)) as u8;
-            out[o + 1] = ((g5 << 3) | (g5 >> 2)) as u8;
-            out[o + 2] = ((b5 << 3) | (b5 >> 2)) as u8;
-            out[o + 3] = 255;
-            x += 1;
+            while x < out_w {
+                let c = s_line[x] as u32;
+                let r5 = c & 31;
+                let g5 = (c >> 5) & 31;
+                let b5 = (c >> 10) & 31;
+                let p = ((r5 << 3) | (r5 >> 2))
+                    | (((g5 << 3) | (g5 >> 2)) << 8)
+                    | (((b5 << 3) | (b5 >> 2)) << 16)
+                    | 0xFF00_0000;
+                let pb = u32::to_le_bytes(p);
+                let o = x * 4;
+                d_line[o..o + 4].copy_from_slice(&pb);
+                x += 1;
+            }
+        } else {
+            let mut x = 0usize;
+            while x + 8 <= out_w {
+                let mut batch = [0u32; 8];
+                let mut k = 0usize;
+                while k < 8 {
+                    let sx = (dx0 + x + k) & mask_x;
+                    batch[k] = src_buf[srow + sx] as u32;
+                    k += 1;
+                }
+                convert_8_rgb15_to_rgba(batch, &mut out[drow + x * 4..drow + (x + 8) * 4]);
+                x += 8;
+            }
+            while x < out_w {
+                let sx = (dx0 + x) & mask_x;
+                let c = src_buf[srow + sx] as u32;
+                let r5 = c & 31;
+                let g5 = (c >> 5) & 31;
+                let b5 = (c >> 10) & 31;
+                let o = drow + x * 4;
+                out[o] = ((r5 << 3) | (r5 >> 2)) as u8;
+                out[o + 1] = ((g5 << 3) | (g5 >> 2)) as u8;
+                out[o + 2] = ((b5 << 3) | (b5 >> 2)) as u8;
+                out[o + 3] = 255;
+                x += 1;
+            }
         }
         y += 1;
     }

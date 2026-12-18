@@ -222,8 +222,16 @@ pub fn handle_bios_call(p: &mut Psx, vec: u32) {
             }
         }
         (0xA0, 0x2A) => {
-            // memcpy(dst, src, len)
+            // memcpy(dst, src, len) with aligned 32-bit fast path
             let mut i = 0u32;
+            if ((a0 | a1) & 3) == 0 {
+                let words_end = a2 & !3;
+                while i < words_end {
+                    let w = p.r32(a1.wrapping_add(i));
+                    p.w32(a0.wrapping_add(i), w);
+                    i += 4;
+                }
+            }
             while i < a2 {
                 let b = p.r8(a1.wrapping_add(i));
                 p.w8(a0.wrapping_add(i), b);
@@ -232,9 +240,18 @@ pub fn handle_bios_call(p: &mut Psx, vec: u32) {
             p.r[2] = a0;
         }
         (0xA0, 0x2B) => {
-            // memset(dst, byte, len)
+            // memset(dst, byte, len) with aligned 32-bit fast path
             let fill = (a1 & 0xFF) as u8;
             let mut i = 0u32;
+            if (a0 & 3) == 0 && a2 >= 4 {
+                let fill_u = fill as u32;
+                let fill_w = fill_u | (fill_u << 8) | (fill_u << 16) | (fill_u << 24);
+                let words_end = a2 & !3;
+                while i < words_end {
+                    p.w32(a0.wrapping_add(i), fill_w);
+                    i += 4;
+                }
+            }
             while i < a2 {
                 p.w8(a0.wrapping_add(i), fill);
                 i += 1;

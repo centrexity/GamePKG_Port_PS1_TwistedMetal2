@@ -231,6 +231,8 @@ impl Mdec {
         let dc = sign_ext_10(n) * (qt[0] as i32);
         let mut k = 0usize;
         blk[UNZIGZAG[0]] = dc;
+        let mut row_mask: u8 = if dc != 0 { 1u8 } else { 0u8 };
+        let mut has_ac = false;
 
         while *pos < self.in_words.len() {
             let w = self.in_words[*pos];
@@ -245,27 +247,82 @@ impl Mdec {
             }
             let ac = sign_ext_10(w);
             if q_scale == 0 {
-                blk[k] = clamp_i32(ac * 2, -0x400, 0x3FF);
+                let cv = clamp_i32(ac * 2, -0x400, 0x3FF);
+                if cv != 0 {
+                    blk[k] = cv;
+                    row_mask |= 1u8 << (k >> 3);
+                    has_ac = true;
+                }
             } else {
                 let val = (ac * (qt[k] as i32) * q_scale + 4) / 8;
-                blk[UNZIGZAG[k]] = clamp_i32(val, -0x400, 0x3FF);
+                let cv = clamp_i32(val, -0x400, 0x3FF);
+                if cv != 0 {
+                    let dst_i = UNZIGZAG[k];
+                    blk[dst_i] = cv;
+                    row_mask |= 1u8 << (dst_i >> 3);
+                    has_ac = true;
+                }
             }
         }
 
-        // Separable 8x8 real IDCT using MDEC scale_table (Q16 fixed-point, total shift >> 32)
-        let mut tmp = [0i32; 64];
-        let mut y = 0usize;
-        while y < 8 {
+        // Exact sparse separable 8x8 real IDCT (branchless inner loops -> bit-exact)
+        if row_mask == 0 {
+            dst.fill(0);
+            let _ = ZIGZAG[0];
+            return true;
+        }
+        if !has_ac {
+            // Pure DC block: compute row 0 and col 0 once (all 8 scale_table[0..8] entries)
+            let dc64 = dc as i64;
+            let mut row0 = [0i64; 8];
             let mut x = 0usize;
             while x < 8 {
-                let mut sum = 0i64;
-                let mut u = 0usize;
-                while u < 8 {
-                    sum += (blk[y * 8 + u] as i64) * (self.scale_table[u * 8 + x] as i64);
-                    u += 1;
-                }
-                tmp[y * 8 + x] = ((sum + (1 << 13)) >> 14) as i32;
+                let s = dc64 * (self.scale_table[x] as i64);
+                row0[x] = ((s + (1 << 13)) >> 14) as i32 as i64;
                 x += 1;
+            }
+            let mut y2 = 0usize;
+            while y2 < 8 {
+                let sy = self.scale_table[y2] as i64;
+                let mut x2 = 0usize;
+                while x2 < 8 {
+                    let out = ((row0[x2] * sy + (1 << 17)) >> 18) as i32;
+                    dst[y2 * 8 + x2] = clamp_i32(out, -128, 127) as i16;
+                    x2 += 1;
+                }
+                y2 += 1;
+            }
+            let _ = ZIGZAG[0];
+            return true;
+        }
+
+        let max_row = (7 - row_mask.leading_zeros()) as usize;
+        let mut tmp = [0i32; 64];
+        let mut y = 0usize;
+        while y <= max_row {
+            if (row_mask & (1u8 << y)) != 0 {
+                let r_base = y * 8;
+                let b0 = blk[r_base] as i64;
+                let b1 = blk[r_base + 1] as i64;
+                let b2 = blk[r_base + 2] as i64;
+                let b3 = blk[r_base + 3] as i64;
+                let b4 = blk[r_base + 4] as i64;
+                let b5 = blk[r_base + 5] as i64;
+                let b6 = blk[r_base + 6] as i64;
+                let b7 = blk[r_base + 7] as i64;
+                let mut x = 0usize;
+                while x < 8 {
+                    let sum = b0 * (self.scale_table[x] as i64)
+                        + b1 * (self.scale_table[8 + x] as i64)
+                        + b2 * (self.scale_table[16 + x] as i64)
+                        + b3 * (self.scale_table[24 + x] as i64)
+                        + b4 * (self.scale_table[32 + x] as i64)
+                        + b5 * (self.scale_table[40 + x] as i64)
+                        + b6 * (self.scale_table[48 + x] as i64)
+                        + b7 * (self.scale_table[56 + x] as i64);
+                    tmp[r_base + x] = ((sum + (1 << 13)) >> 14) as i32;
+                    x += 1;
+                }
             }
             y += 1;
         }
@@ -276,7 +333,7 @@ impl Mdec {
             while y2 < 8 {
                 let mut sum = 0i64;
                 let mut v = 0usize;
-                while v < 8 {
+                while v <= max_row {
                     sum += (tmp[v * 8 + x] as i64) * (self.scale_table[v * 8 + y2] as i64);
                     v += 1;
                 }
@@ -318,33 +375,44 @@ impl Mdec {
                 self.blk_y[2] = y2;
                 self.blk_y[3] = y3;
 
-                let mut py = 0usize;
-                while py < 16 {
-                    let mut px = 0usize;
-                    while px < 16 {
-                        let c_idx = (py >> 1) * 8 + (px >> 1);
+                // Convert 16x16 macroblock in 2x2 chroma quads (4x fewer chroma multiplies)
+                let bias = if self.signed { 0i32 } else { 128i32 };
+                let mut cy = 0usize;
+                while cy < 8 {
+                    let y_hi = cy >> 2;
+                    let ly0 = (cy & 3) * 2;
+                    let py0 = cy * 2;
+                    let mut cx = 0usize;
+                    while cx < 8 {
+                        let c_idx = cy * 8 + cx;
                         let rv = self.blk_cr[c_idx] as i32;
                         let bv = self.blk_cb[c_idx] as i32;
-                        let bi = ((py >> 3) << 1) | (px >> 3);
-                        let yv = self.blk_y[bi][(py & 7) * 8 + (px & 7)] as i32;
+                        let r_add = (1435 * rv) >> 10;
+                        let g_sub = (352 * bv + 731 * rv) >> 10;
+                        let b_add = (1814 * bv) >> 10;
 
-                        let r = clamp_i32(yv + ((1435 * rv) >> 10), -128, 127);
-                        let g = clamp_i32(yv - ((352 * bv + 731 * rv) >> 10), -128, 127);
-                        let b = clamp_i32(yv + ((1814 * bv) >> 10), -128, 127);
+                        let bi = (y_hi << 1) | (cx >> 2);
+                        let lx0 = (cx & 3) * 2;
+                        let px0 = cx * 2;
 
-                        let o = (py * 16 + px) * 3;
-                        if self.signed {
-                            rgb[o] = r as u8;
-                            rgb[o + 1] = g as u8;
-                            rgb[o + 2] = b as u8;
-                        } else {
-                            rgb[o] = (r + 128) as u8;
-                            rgb[o + 1] = (g + 128) as u8;
-                            rgb[o + 2] = (b + 128) as u8;
+                        let mut dy = 0usize;
+                        while dy < 2 {
+                            let y_row = (ly0 + dy) * 8 + lx0;
+                            let o_row = ((py0 + dy) * 16 + px0) * 3;
+                            let yv0 = self.blk_y[bi][y_row] as i32;
+                            rgb[o_row] = (clamp_i32(yv0 + r_add, -128, 127) + bias) as u8;
+                            rgb[o_row + 1] = (clamp_i32(yv0 - g_sub, -128, 127) + bias) as u8;
+                            rgb[o_row + 2] = (clamp_i32(yv0 + b_add, -128, 127) + bias) as u8;
+
+                            let yv1 = self.blk_y[bi][y_row + 1] as i32;
+                            rgb[o_row + 3] = (clamp_i32(yv1 + r_add, -128, 127) + bias) as u8;
+                            rgb[o_row + 4] = (clamp_i32(yv1 - g_sub, -128, 127) + bias) as u8;
+                            rgb[o_row + 5] = (clamp_i32(yv1 + b_add, -128, 127) + bias) as u8;
+                            dy += 1;
                         }
-                        px += 1;
+                        cx += 1;
                     }
-                    py += 1;
+                    cy += 1;
                 }
 
                 if self.depth == 2 {

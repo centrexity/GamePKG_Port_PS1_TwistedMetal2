@@ -24,7 +24,9 @@ use crate::psx::pad::Pad;
 use crate::psx::spu::Spu;
 
 pub const RAM_BYTES: usize = 2 * 1024 * 1024;
+pub const RAM_WORDS: usize = RAM_BYTES / 4;
 pub const SCRATCHPAD_BYTES: usize = 1024;
+pub const SCRATCHPAD_WORDS: usize = SCRATCHPAD_BYTES / 4;
 
 // PS1 NTSC timing: 33,868,800 Hz / 59.94 Hz = 565,045 cycles/frame (263 scanlines)
 pub const CYCLES_PER_SCANLINE: u64 = 2148;
@@ -68,9 +70,9 @@ pub struct Psx {
     pub cycles: u64,
     pub next_event: u64,
 
-    // Memory
-    pub ram: Vec<u8>,
-    pub scratchpad: [u8; SCRATCHPAD_BYTES],
+    // Memory (fixed-size word arrays eliminate bounds checks and byte-packing)
+    pub ram: Box<[u32; RAM_WORDS]>,
+    pub scratchpad: [u32; SCRATCHPAD_WORDS],
 
     // Interrupt Controller
     pub i_stat: u32,
@@ -111,10 +113,14 @@ fn rd32_le(b: &[u8], off: usize) -> u32 {
 
 impl Psx {
     pub fn new(disc: Disc, render_scale: u32) -> Psx {
-        let mut ram = Vec::with_capacity(RAM_BYTES);
-        ram.resize(RAM_BYTES, 0u8);
+        let mut ram_vec = Vec::with_capacity(RAM_WORDS);
+        ram_vec.resize(RAM_WORDS, 0u32);
+        let mut ram: Box<[u32; RAM_WORDS]> = match ram_vec.into_boxed_slice().try_into() {
+            Ok(b) => b,
+            Err(_) => loop {},
+        };
 
-        // Load SCUS_943.06 PS-X EXE into Main RAM
+        // Load SCUS_943.06 PS-X EXE into Main RAM (word-aligned fast path + byte fallback)
         let pc0 = rd32_le(&disc.exe_bytes, 0x10);
         let init_gp = rd32_le(&disc.exe_bytes, 0x14);
         let t_addr = rd32_le(&disc.exe_bytes, 0x18) & 0x001F_FFFF;
@@ -126,16 +132,30 @@ impl Psx {
         let avail = disc.exe_bytes.len().saturating_sub(2048);
         let copy_len = if t_size < avail { t_size } else { avail };
         if dst + copy_len <= RAM_BYTES {
-            ram[dst..dst + copy_len].copy_from_slice(&disc.exe_bytes[2048..2048 + copy_len]);
+            let mut off = 0usize;
+            if (dst & 3) == 0 {
+                let words = copy_len >> 2;
+                let mut w_i = 0usize;
+                let base_w = dst >> 2;
+                while w_i < words {
+                    ram[base_w + w_i] = rd32_le(&disc.exe_bytes, 2048 + (w_i << 2));
+                    w_i += 1;
+                }
+                off = words << 2;
+            }
+            while off < copy_len {
+                let b_addr = dst + off;
+                let w_idx = (b_addr >> 2) & 0x7_FFFF;
+                let sh = ((b_addr & 3) as u32) << 3;
+                let b_val = disc.exe_bytes[2048 + off] as u32;
+                ram[w_idx] = (ram[w_idx] & !(0xFFu32 << sh)) | (b_val << sh);
+                off += 1;
+            }
         }
 
         // Write standard PS1 BIOS RAM info words (0x8000_0060..0x8000_00FF) expected by PsyQ
         // RAM size = 2 MiB at 0x60
-        let ram_sz_bytes = u32::to_le_bytes(2u32 * 1024 * 1024);
-        ram[0x60] = ram_sz_bytes[0];
-        ram[0x61] = ram_sz_bytes[1];
-        ram[0x62] = ram_sz_bytes[2];
-        ram[0x63] = ram_sz_bytes[3];
+        ram[0x60 >> 2] = 2u32 * 1024 * 1024;
 
         let mut r = [0u32; 32];
         r[28] = init_gp;
@@ -154,7 +174,7 @@ impl Psx {
             cycles: 0,
             next_event: CYCLES_PER_SCANLINE,
             ram,
-            scratchpad: [0u8; SCRATCHPAD_BYTES],
+            scratchpad: [0u32; SCRATCHPAD_WORDS],
             i_stat: 0,
             i_mask: 0,
             dma: [
@@ -332,13 +352,35 @@ impl Psx {
 
     // ---- Memory Bus (2 MiB Main RAM + 1 KiB Scratchpad + Full PS1 MMIO) ----
 
+    pub fn w32_ram(&mut self, word_idx: usize, val: u32) {
+        if (self.cop0_sr & 0x0001_0000) == 0 {
+            self.ram[word_idx & 0x7_FFFF] = val;
+        }
+    }
+
+    pub fn w16_ram(&mut self, word_idx: usize, sh: u32, val: u16) {
+        if (self.cop0_sr & 0x0001_0000) == 0 {
+            let idx = word_idx & 0x7_FFFF;
+            self.ram[idx] = (self.ram[idx] & !(0xFFFFu32 << sh)) | ((val as u32) << sh);
+        }
+    }
+
+    pub fn w8_ram(&mut self, word_idx: usize, sh: u32, val: u8) {
+        if (self.cop0_sr & 0x0001_0000) == 0 {
+            let idx = word_idx & 0x7_FFFF;
+            self.ram[idx] = (self.ram[idx] & !(0xFFu32 << sh)) | ((val as u32) << sh);
+        }
+    }
+
     pub fn r8(&mut self, addr: u32) -> u8 {
         let phys = addr & 0x1FFF_FFFF;
         if phys < 0x0080_0000 {
-            return self.ram[(phys as usize) & 0x001F_FFFF];
+            let w = self.ram[((phys >> 2) & 0x7_FFFF) as usize];
+            return ((w >> ((phys & 3) << 3)) & 0xFF) as u8;
         }
         if phys >= 0x1F80_0000 && phys < 0x1F80_0400 {
-            return self.scratchpad[(phys & 0x3FF) as usize];
+            let w = self.scratchpad[((phys >> 2) & 0xFF) as usize];
+            return ((w >> ((phys & 3) << 3)) & 0xFF) as u8;
         }
         if phys >= 0x1F80_1000 && phys < 0x1F80_2000 {
             return self.mmio_r8(phys);
@@ -353,12 +395,12 @@ impl Psx {
     pub fn r16(&mut self, addr: u32) -> u16 {
         let phys = addr & 0x1FFF_FFFE;
         if phys < 0x0080_0000 {
-            let i = (phys as usize) & 0x001F_FFFE;
-            return (self.ram[i] as u16) | ((self.ram[i + 1] as u16) << 8);
+            let w = self.ram[((phys >> 2) & 0x7_FFFF) as usize];
+            return ((w >> ((phys & 2) << 3)) & 0xFFFF) as u16;
         }
         if phys >= 0x1F80_0000 && phys < 0x1F80_0400 {
-            let i = (phys & 0x3FE) as usize;
-            return (self.scratchpad[i] as u16) | ((self.scratchpad[i + 1] as u16) << 8);
+            let w = self.scratchpad[((phys >> 2) & 0xFF) as usize];
+            return ((w >> ((phys & 2) << 3)) & 0xFFFF) as u16;
         }
         if phys >= 0x1F80_1000 && phys < 0x1F80_2000 {
             return self.mmio_r16(phys);
@@ -369,18 +411,10 @@ impl Psx {
     pub fn r32(&mut self, addr: u32) -> u32 {
         let phys = addr & 0x1FFF_FFFC;
         if phys < 0x0080_0000 {
-            let i = (phys as usize) & 0x001F_FFFC;
-            return (self.ram[i] as u32)
-                | ((self.ram[i + 1] as u32) << 8)
-                | ((self.ram[i + 2] as u32) << 16)
-                | ((self.ram[i + 3] as u32) << 24);
+            return self.ram[((phys >> 2) & 0x7_FFFF) as usize];
         }
         if phys >= 0x1F80_0000 && phys < 0x1F80_0400 {
-            let i = (phys & 0x3FC) as usize;
-            return (self.scratchpad[i] as u32)
-                | ((self.scratchpad[i + 1] as u32) << 8)
-                | ((self.scratchpad[i + 2] as u32) << 16)
-                | ((self.scratchpad[i + 3] as u32) << 24);
+            return self.scratchpad[((phys >> 2) & 0xFF) as usize];
         }
         if phys >= 0x1F80_1000 && phys < 0x1F80_2000 {
             return self.mmio_r32(phys);
@@ -394,11 +428,15 @@ impl Psx {
         }
         let phys = addr & 0x1FFF_FFFF;
         if phys < 0x0080_0000 {
-            self.ram[(phys as usize) & 0x001F_FFFF] = val;
+            let idx = ((phys >> 2) & 0x7_FFFF) as usize;
+            let sh = (phys & 3) << 3;
+            self.ram[idx] = (self.ram[idx] & !(0xFFu32 << sh)) | ((val as u32) << sh);
             return;
         }
         if phys >= 0x1F80_0000 && phys < 0x1F80_0400 {
-            self.scratchpad[(phys & 0x3FF) as usize] = val;
+            let idx = ((phys >> 2) & 0xFF) as usize;
+            let sh = (phys & 3) << 3;
+            self.scratchpad[idx] = (self.scratchpad[idx] & !(0xFFu32 << sh)) | ((val as u32) << sh);
             return;
         }
         if phys >= 0x1F80_1000 && phys < 0x1F80_2000 {
@@ -412,15 +450,15 @@ impl Psx {
         }
         let phys = addr & 0x1FFF_FFFE;
         if phys < 0x0080_0000 {
-            let i = (phys as usize) & 0x001F_FFFE;
-            self.ram[i] = (val & 0xFF) as u8;
-            self.ram[i + 1] = (val >> 8) as u8;
+            let idx = ((phys >> 2) & 0x7_FFFF) as usize;
+            let sh = (phys & 2) << 3;
+            self.ram[idx] = (self.ram[idx] & !(0xFFFFu32 << sh)) | ((val as u32) << sh);
             return;
         }
         if phys >= 0x1F80_0000 && phys < 0x1F80_0400 {
-            let i = (phys & 0x3FE) as usize;
-            self.scratchpad[i] = (val & 0xFF) as u8;
-            self.scratchpad[i + 1] = (val >> 8) as u8;
+            let idx = ((phys >> 2) & 0xFF) as usize;
+            let sh = (phys & 2) << 3;
+            self.scratchpad[idx] = (self.scratchpad[idx] & !(0xFFFFu32 << sh)) | ((val as u32) << sh);
             return;
         }
         if phys >= 0x1F80_1000 && phys < 0x1F80_2000 {
@@ -434,19 +472,11 @@ impl Psx {
         }
         let phys = addr & 0x1FFF_FFFC;
         if phys < 0x0080_0000 {
-            let i = (phys as usize) & 0x001F_FFFC;
-            self.ram[i] = (val & 0xFF) as u8;
-            self.ram[i + 1] = ((val >> 8) & 0xFF) as u8;
-            self.ram[i + 2] = ((val >> 16) & 0xFF) as u8;
-            self.ram[i + 3] = (val >> 24) as u8;
+            self.ram[((phys >> 2) & 0x7_FFFF) as usize] = val;
             return;
         }
         if phys >= 0x1F80_0000 && phys < 0x1F80_0400 {
-            let i = (phys & 0x3FC) as usize;
-            self.scratchpad[i] = (val & 0xFF) as u8;
-            self.scratchpad[i + 1] = ((val >> 8) & 0xFF) as u8;
-            self.scratchpad[i + 2] = ((val >> 16) & 0xFF) as u8;
-            self.scratchpad[i + 3] = (val >> 24) as u8;
+            self.scratchpad[((phys >> 2) & 0xFF) as usize] = val;
             return;
         }
         if phys >= 0x1F80_1000 && phys < 0x1F80_2000 {
@@ -676,11 +706,7 @@ impl Psx {
                 if count == 0 { count = 0x10000; }
                 while count > 0 {
                     let next = if count == 1 { 0x00FF_FFFF } else { addr.wrapping_sub(4) & 0x001F_FFFF };
-                    let i = (addr as usize) & 0x001F_FFFC;
-                    self.ram[i] = (next & 0xFF) as u8;
-                    self.ram[i + 1] = ((next >> 8) & 0xFF) as u8;
-                    self.ram[i + 2] = ((next >> 16) & 0xFF) as u8;
-                    self.ram[i + 3] = (next >> 24) as u8;
+                    self.ram[((addr >> 2) & 0x7_FFFF) as usize] = next;
                     addr = addr.wrapping_sub(4) & 0x001F_FFFC;
                     count -= 1;
                 }
@@ -691,14 +717,14 @@ impl Psx {
                     // Linked-list Ordering Table
                     let mut guard = 0u32;
                     while guard < 131_072 {
-                        let i = (addr as usize) & 0x001F_FFFC;
-                        let hdr = rd32_le(&self.ram, i);
+                        let hdr = self.ram[((addr >> 2) & 0x7_FFFF) as usize];
                         let words = (hdr >> 24) & 0xFF;
                         let mut k = 0u32;
+                        let mut p_w = ((addr >> 2) + 1) & 0x7_FFFF;
                         while k < words {
-                            let p_idx = ((addr.wrapping_add((k + 1) * 4)) as usize) & 0x001F_FFFC;
-                            let w = rd32_le(&self.ram, p_idx);
+                            let w = self.ram[p_w as usize];
                             self.gpu.gp0(w);
+                            p_w = (p_w + 1) & 0x7_FFFF;
                             k += 1;
                         }
                         let next = hdr & 0x00FF_FFFF;
@@ -719,15 +745,11 @@ impl Psx {
                     };
                     let mut k = 0u32;
                     while k < words {
-                        let i = (addr as usize) & 0x001F_FFFC;
+                        let w_idx = ((addr >> 2) & 0x7_FFFF) as usize;
                         if to_ram {
-                            let w = self.gpu.read_data();
-                            self.ram[i] = (w & 0xFF) as u8;
-                            self.ram[i + 1] = ((w >> 8) & 0xFF) as u8;
-                            self.ram[i + 2] = ((w >> 16) & 0xFF) as u8;
-                            self.ram[i + 3] = (w >> 24) as u8;
+                            self.ram[w_idx] = self.gpu.read_data();
                         } else {
-                            let w = rd32_le(&self.ram, i);
+                            let w = self.ram[w_idx];
                             self.gpu.gp0(w);
                         }
                         addr = (addr as i32).wrapping_add(step) as u32 & 0x001F_FFFC;
@@ -742,11 +764,7 @@ impl Psx {
                 let mut k = 0u32;
                 while k < words {
                     let w = self.cdrom.read_data_u32();
-                    let i = (addr as usize) & 0x001F_FFFC;
-                    self.ram[i] = (w & 0xFF) as u8;
-                    self.ram[i + 1] = ((w >> 8) & 0xFF) as u8;
-                    self.ram[i + 2] = ((w >> 16) & 0xFF) as u8;
-                    self.ram[i + 3] = (w >> 24) as u8;
+                    self.ram[((addr >> 2) & 0x7_FFFF) as usize] = w;
                     addr = (addr as i32).wrapping_add(step) as u32 & 0x001F_FFFC;
                     k += 1;
                 }
@@ -762,17 +780,13 @@ impl Psx {
                 };
                 let mut k = 0u32;
                 while k < words {
-                    let i = (addr as usize) & 0x001F_FFFC;
+                    let w_idx = ((addr >> 2) & 0x7_FFFF) as usize;
                     if to_ram {
                         let lo = self.spu.read_ram_u16() as u32;
                         let hi = self.spu.read_ram_u16() as u32;
-                        let w = lo | (hi << 16);
-                        self.ram[i] = (w & 0xFF) as u8;
-                        self.ram[i + 1] = ((w >> 8) & 0xFF) as u8;
-                        self.ram[i + 2] = ((w >> 16) & 0xFF) as u8;
-                        self.ram[i + 3] = (w >> 24) as u8;
+                        self.ram[w_idx] = lo | (hi << 16);
                     } else {
-                        let w = rd32_le(&self.ram, i);
+                        let w = self.ram[w_idx];
                         self.spu.write_ram_u16((w & 0xFFFF) as u16);
                         self.spu.write_ram_u16((w >> 16) as u16);
                     }
@@ -787,8 +801,7 @@ impl Psx {
                 let words = if sync_mode == 0 { bs } else { bs * ba };
                 let mut k = 0u32;
                 while k < words {
-                    let i = (addr as usize) & 0x001F_FFFC;
-                    let w = rd32_le(&self.ram, i);
+                    let w = self.ram[((addr >> 2) & 0x7_FFFF) as usize];
                     self.mdec.write_cmd(w);
                     addr = (addr as i32).wrapping_add(step) as u32 & 0x001F_FFFC;
                     k += 1;
@@ -815,11 +828,7 @@ impl Psx {
                 let mut k = 0u32;
                 while k < words {
                     let w = self.mdec.read_data();
-                    let i = (addr as usize) & 0x001F_FFFC;
-                    self.ram[i] = (w & 0xFF) as u8;
-                    self.ram[i + 1] = ((w >> 8) & 0xFF) as u8;
-                    self.ram[i + 2] = ((w >> 16) & 0xFF) as u8;
-                    self.ram[i + 3] = (w >> 24) as u8;
+                    self.ram[((addr >> 2) & 0x7_FFFF) as usize] = w;
                     addr = (addr as i32).wrapping_add(step) as u32 & 0x001F_FFFC;
                     k += 1;
                 }

@@ -5,3063 +5,3580 @@ use crate::psx::Psx;
 
 pub fn dispatch(p: &mut Psx) {
     let v_pc = p.pc;
-    if v_pc < 0x80116280 {
-        if v_pc >= 0x801151E0 && v_pc <= 0x80115318 { f_801151e0(p); return; }
-        if v_pc >= 0x8011534C && v_pc <= 0x80115590 { f_8011534c(p); return; }
-        if v_pc >= 0x80115600 && v_pc <= 0x801157AC { f_80115600(p); return; }
-        if v_pc >= 0x801157C0 && v_pc <= 0x801159D8 { f_801157c0(p); return; }
-        if v_pc >= 0x801159DC && v_pc <= 0x80115B50 { f_801159dc(p); return; }
-        if v_pc >= 0x80115B5C && v_pc <= 0x80115C84 { f_80115b5c(p); return; }
-        if v_pc >= 0x80115CD8 && v_pc <= 0x80115D20 { f_80115cd8(p); return; }
-        if v_pc >= 0x80115DE0 && v_pc <= 0x80115DE0 { f_80115de0(p); return; }
+    if v_pc < 0x80127084 {
+        if v_pc >= 0x80126004 && v_pc <= 0x801262B4 { f_80126004(p); return; }
+        if v_pc >= 0x801262F8 && v_pc <= 0x801265BC { f_801262f8(p); return; }
+        if v_pc >= 0x801265C4 && v_pc <= 0x80126814 { f_801265c4(p); return; }
+        if v_pc >= 0x8012682C && v_pc <= 0x80126AC4 { f_8012682c(p); return; }
+        if v_pc >= 0x80126AD0 && v_pc <= 0x80126BF4 { f_80126ad0(p); return; }
+        if v_pc >= 0x80126BF8 && v_pc <= 0x80126DD4 { f_80126bf8(p); return; }
+        if v_pc >= 0x80126DFC && v_pc <= 0x80126F00 { f_80126dfc(p); return; }
+        if v_pc >= 0x80126F08 && v_pc <= 0x8012707C { f_80126f08(p); return; }
     } else {
-        if v_pc >= 0x80116280 && v_pc <= 0x801163B8 { f_80116280(p); return; }
-        if v_pc >= 0x801163EC && v_pc <= 0x80116508 { f_801163ec(p); return; }
-        if v_pc >= 0x80116510 && v_pc <= 0x801166B0 { f_80116510(p); return; }
-        if v_pc >= 0x801166B8 && v_pc <= 0x80116824 { f_801166b8(p); return; }
-        if v_pc >= 0x80116848 && v_pc <= 0x801169AC { f_80116848(p); return; }
-        if v_pc >= 0x801169D0 && v_pc <= 0x80116AC0 { f_801169d0(p); return; }
-        if v_pc >= 0x80116AC8 && v_pc <= 0x80116D04 { f_80116ac8(p); return; }
-        if v_pc >= 0x80116D84 && v_pc <= 0x80116F00 { f_80116d84(p); return; }
+        if v_pc < 0x801277A8 {
+            if v_pc >= 0x80127084 && v_pc <= 0x801272B8 { f_80127084(p); return; }
+            if v_pc >= 0x801272C4 && v_pc <= 0x80127468 { f_801272c4(p); return; }
+            if v_pc >= 0x80127470 && v_pc <= 0x801275F4 { f_80127470(p); return; }
+            if v_pc >= 0x801275FC && v_pc <= 0x8012774C { f_801275fc(p); return; }
+        } else {
+            if v_pc >= 0x801277A8 && v_pc <= 0x80127940 { f_801277a8(p); return; }
+            if v_pc >= 0x80127950 && v_pc <= 0x80127ACC { f_80127950(p); return; }
+            if v_pc >= 0x80127AE4 && v_pc <= 0x80127D20 { f_80127ae4(p); return; }
+            if v_pc >= 0x80127D2C && v_pc <= 0x80127EA4 { f_80127d2c(p); return; }
+            if v_pc >= 0x80127EB0 && v_pc <= 0x80127FE8 { f_80127eb0(p); return; }
+        }
     }
     p.on_uncompiled();
 }
 
-pub fn f_801151e0(p: &mut Psx) {
+pub fn f_80126004(p: &mut Psx) {
+    let mut cur_pc = p.pc;
+    let mut cyc = p.cycles;
     let mut ran = false;
     loop {
-        match p.pc {
-            0x801151E0 => {
-                p.cycles += 5;
-                p.r[2] = p.r8(p.r[5].wrapping_add(0x00000000)) as u32;
-                p.r[3] = 0u32 | 0x5;
-                p.r[2] = p.r[2] & 0xFF;
+        match cur_pc {
+            0x80126004 => {
+                cyc += 6;
+                p.r[2] = p.r16(p.r[18].wrapping_add(0x00000006)) as u32;
+                p.r[3] = 0x00000001;
+                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
                 let b_taken = p.r[2] != p.r[3];
-                p.r[2] = 0u32 | 0x2E3;
-                p.pc = if b_taken { 0x80115208 } else { 0x801151F4 };
+                cur_pc = if b_taken { 0x80126058 } else { 0x8012601C };
             }
-            0x801151F4 => {
-                p.cycles += 5;
-                p.r[4] = 0u32 | 0x2E3;
-                p.w32(p.r[28].wrapping_add(0x000005A4), p.r[5]);
-                p.w32(p.r[28].wrapping_add(0x000005AC), p.r[2]);
-                p.r[31] = 0x80115208;
-                p.r[5] = p.r[5].wrapping_add(0x00000004);
-                p.pc = 0x80140C64;
-                return;
-            }
-            0x80115208 => {
-                p.cycles += 4;
-                p.r[31] = p.r32(p.r[29].wrapping_add(0x00000010));
-                p.r[29] = p.r[29].wrapping_add(0x00000018);
-                let j_tgt = p.r[31];
-                p.pc = j_tgt;
-                return;
-            }
-            0x80115218 => {
-                p.cycles += 3;
-                p.r[2] = p.r32(p.r[28].wrapping_add(0x000005A8));
-                let j_tgt = p.r[31];
-                p.pc = j_tgt;
-                return;
-            }
-            0x80115224 => {
-                p.cycles += 3;
-                p.r[2] = p.r32(p.r[28].wrapping_add(0x000005AC));
-                let j_tgt = p.r[31];
-                p.pc = j_tgt;
-                return;
-            }
-            0x80115230 => {
-                p.cycles += 4;
-                p.r[5] = p.r32(p.r[28].wrapping_add(0x000005A0));
-                p.r[29] = p.r[29].wrapping_add(0xFFFFFFE0);
-                let b_taken = p.r[5] == 0u32;
-                p.w32(p.r[29].wrapping_add(0x00000018), p.r[31]);
-                p.pc = if b_taken { 0x8011525C } else { 0x80115240 };
-            }
-            0x80115240 => {
-                p.cycles += 7;
-                p.w32(p.r[28].wrapping_add(0x000005A8), p.r[4]);
-                p.w16(p.r[29].wrapping_add(0x00000010), p.r[4] as u16);
-                p.r[4] = p.r[29].wrapping_add(0x00000010);
-                p.r[5] = p.r[5].wrapping_add(0x00000004);
-                p.w16(p.r[29].wrapping_add(0x00000012), 0u32 as u16);
-                p.r[31] = 0x8011525C;
-                p.w16(p.r[29].wrapping_add(0x00000014), 0u32 as u16);
-                p.pc = 0x801409D4;
-                return;
-            }
-            0x8011525C => {
-                p.cycles += 4;
-                p.r[31] = p.r32(p.r[29].wrapping_add(0x00000018));
-                p.r[29] = p.r[29].wrapping_add(0x00000020);
-                let j_tgt = p.r[31];
-                p.pc = j_tgt;
-                return;
-            }
-            0x8011526C => {
-                p.cycles += 4;
-                p.r[5] = p.r32(p.r[28].wrapping_add(0x000005A4));
-                p.r[29] = p.r[29].wrapping_add(0xFFFFFFE0);
-                let b_taken = p.r[5] == 0u32;
-                p.w32(p.r[29].wrapping_add(0x00000018), p.r[31]);
-                p.pc = if b_taken { 0x80115298 } else { 0x8011527C };
-            }
-            0x8011527C => {
-                p.cycles += 7;
-                p.w32(p.r[28].wrapping_add(0x000005AC), p.r[4]);
-                p.w16(p.r[29].wrapping_add(0x00000010), p.r[4] as u16);
-                p.r[4] = p.r[29].wrapping_add(0x00000010);
-                p.r[5] = p.r[5].wrapping_add(0x00000004);
-                p.w16(p.r[29].wrapping_add(0x00000012), 0u32 as u16);
-                p.r[31] = 0x80115298;
-                p.w16(p.r[29].wrapping_add(0x00000014), 0u32 as u16);
-                p.pc = 0x801409D4;
-                return;
-            }
-            0x80115298 => {
-                p.cycles += 4;
-                p.r[31] = p.r32(p.r[29].wrapping_add(0x00000018));
-                p.r[29] = p.r[29].wrapping_add(0x00000020);
-                let j_tgt = p.r[31];
-                p.pc = j_tgt;
-                return;
-            }
-            0x801152A8 => {
-                p.cycles += 5;
-                p.r[2] = p.r8(p.r[5].wrapping_add(0x00000000)) as u32;
-                p.r[3] = 0u32 | 0x1;
-                p.r[2] = p.r[2] & 0xFF;
-                let b_taken = p.r[2] != p.r[3];
-                p.r[4] = ((p.r[4] as i32) >> 4) as u32;
-                p.pc = if b_taken { 0x801152D8 } else { 0x801152BC };
-            }
-            0x801152BC => {
-                p.cycles += 3;
-                p.r[2] = if (p.r[4] as i32) < 15 { 1 } else { 0 };
-                let b_taken = p.r[2] == 0u32;
-                p.r[2] = p.r[4] << 2;
-                p.pc = if b_taken { 0x801152D8 } else { 0x801152C8 };
-            }
-            0x801152C8 => {
-                p.cycles += 4;
-                p.r[3] = 0x80180000;
-                p.r[3] = p.r[3].wrapping_add(0x0000740C);
-                p.r[2] = p.r[2].wrapping_add(p.r[3]);
-                p.w32(p.r[2].wrapping_add(0x00000000), p.r[5]);
-                p.pc = 0x801152D8;
-            }
-            0x801152D8 => {
-                p.cycles += 2;
-                let j_tgt = p.r[31];
-                p.pc = j_tgt;
-                return;
-            }
-            0x801152E0 => {
-                p.cycles += 9;
-                p.r[4] = ((p.r[4] as i32) >> 4) as u32;
-                p.r[2] = 0x80180000;
-                p.r[2] = p.r[2].wrapping_add(0x0000740C);
-                p.r[4] = p.r[4] << 2;
-                p.r[4] = p.r[4].wrapping_add(p.r[2]);
-                p.r[2] = p.r32(p.r[4].wrapping_add(0x00000000));
-                                let b_taken = p.r[2] == 0u32;
-                p.r[2] = 0u32.wrapping_add(0u32);
-                p.pc = if b_taken { 0x80115308 } else { 0x80115304 };
-            }
-            0x80115304 => {
-                p.cycles += 1;
-                p.r[2] = p.r32(p.r[4].wrapping_add(0x00000000));
-                p.pc = 0x80115308;
-            }
-            0x80115308 => {
-                p.cycles += 2;
-                let j_tgt = p.r[31];
-                p.pc = j_tgt;
-                return;
-            }
-            0x80115310 => {
-                p.cycles += 2;
-                p.r[5] = 0u32.wrapping_add(0u32);
-                p.r[3] = 0u32.wrapping_add(0u32);
-                p.pc = 0x80115318;
-            }
-            0x80115318 => {
-                p.cycles += 13;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[3]);
-                p.w8(p.r[1].wrapping_add(0x00007934), 0u32 as u8);
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[3]);
-                p.w16(p.r[1].wrapping_add(0x00007938), 0u32 as u16);
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[3]);
-                p.w32(p.r[1].wrapping_add(0x00007954), 0u32);
-                p.r[5] = p.r[5].wrapping_add(0x00000001);
-                p.r[2] = if (p.r[5] as i32) < 3 { 1 } else { 0 };
-                let b_taken = p.r[2] != 0u32;
-                p.r[3] = p.r[3].wrapping_add(0x00000028);
-                p.pc = if b_taken { 0x80115318 } else { 0x8011534C };
-                if !b_taken { return; }
-            }
-            _ => { if !ran { p.on_uncompiled(); } return; }
-        }
-        ran = true;
-    }
-}
-
-pub fn f_8011534c(p: &mut Psx) {
-    let mut ran = false;
-    loop {
-        match p.pc {
-            0x8011534C => {
-                p.cycles += 7;
-                p.r[8] = 0x80180000;
-                p.r[8] = p.r[8].wrapping_add(0x00007934);
-                p.r[9] = p.r[8].wrapping_add(0x00000028);
-                p.r[4] = p.r[4].wrapping_add(0xFFFFFFFF);
-                p.r[2] = if p.r[4] < 0x00000008 { 1 } else { 0 };
-                let b_taken = p.r[2] == 0u32;
-                p.r[7] = p.r[8].wrapping_add(0x00000050);
-                p.pc = if b_taken { 0x80115664 } else { 0x80115368 };
-                if b_taken { return; }
-            }
-            0x80115368 => {
-                p.cycles += 7;
-                p.r[2] = p.r[4] << 2;
-                p.r[1] = 0x800D0000;
-                p.r[1] = p.r[1].wrapping_add(p.r[2]);
-                p.r[2] = p.r32(p.r[1].wrapping_add(0xFFFFF230));
-                                let j_tgt = p.r[2];
-                p.pc = j_tgt;
-                return;
-            }
-            0x80115384 => {
-                p.cycles += 22;
-                p.r[7] = 0u32 | 0x3F8;
-                p.r[6] = 0u32 | 0x108;
-                p.r[5] = 0u32 | 0xC48;
-                p.r[4] = 0u32 | 0x1110;
-                p.r[3] = 0u32 | 0x168;
-                p.r[2] = 0u32 | 0x1;
-                p.w32(p.r[8].wrapping_add(0x00000008), 0u32);
-                p.w32(p.r[8].wrapping_add(0x0000000C), p.r[7]);
-                p.w32(p.r[8].wrapping_add(0x00000010), p.r[6]);
-                p.w32(p.r[8].wrapping_add(0x00000014), p.r[5]);
-                p.w32(p.r[8].wrapping_add(0x00000018), p.r[4]);
-                p.w32(p.r[8].wrapping_add(0x0000001C), p.r[3]);
-                p.w8(p.r[8].wrapping_add(0x00000002), p.r[2] as u8);
-                p.w32(p.r[9].wrapping_add(0x00000008), p.r[5]);
-                p.w32(p.r[9].wrapping_add(0x0000000C), p.r[4]);
-                p.w32(p.r[9].wrapping_add(0x00000010), p.r[3]);
-                p.w32(p.r[9].wrapping_add(0x00000014), 0u32);
-                p.w32(p.r[9].wrapping_add(0x00000018), p.r[7]);
-                p.w32(p.r[9].wrapping_add(0x0000001C), p.r[6]);
-                p.w8(p.r[9].wrapping_add(0x00000002), 0u32 as u8);
-                p.pc = 0x80115664;
-                return;
-            }
-            0x801153DC => {
-                p.cycles += 25;
-                p.r[2] = 0u32 | 0x130;
-                p.r[4] = 0u32 | 0x3778;
-                p.w32(p.r[8].wrapping_add(0x00000008), p.r[2]);
-                p.r[2] = 0u32 | 0xD0;
-                p.r[3] = 0u32.wrapping_add(0xFFFFE4C8);
-                p.w32(p.r[8].wrapping_add(0x0000000C), p.r[4]);
-                p.w32(p.r[8].wrapping_add(0x00000010), p.r[2]);
-                p.r[2] = 0u32 | 0x2478;
-                p.w32(p.r[8].wrapping_add(0x00000014), p.r[3]);
-                p.w32(p.r[8].wrapping_add(0x00000018), p.r[2]);
-                p.r[2] = 0u32 | 0x88;
-                p.w32(p.r[8].wrapping_add(0x0000001C), p.r[2]);
-                p.r[2] = 0u32 | 0x1;
-                p.w8(p.r[8].wrapping_add(0x00000002), p.r[2] as u8);
-                p.r[2] = 0u32 | 0x2260;
-                p.w32(p.r[9].wrapping_add(0x00000008), p.r[3]);
-                p.w32(p.r[9].wrapping_add(0x0000000C), p.r[2]);
-                p.r[2] = 0u32 | 0xA8;
-                p.w32(p.r[9].wrapping_add(0x00000010), p.r[2]);
-                p.r[2] = 0u32.wrapping_add(0xFFFFFF88);
-                p.w32(p.r[9].wrapping_add(0x00000014), p.r[2]);
-                p.r[2] = 0u32 | 0xD8;
-                p.w32(p.r[9].wrapping_add(0x00000018), p.r[4]);
-                p.pc = 0x801154A0;
-            }
-            0x80115440 => {
-                p.cycles += 24;
-                p.r[2] = 0u32 | 0x320;
-                p.w32(p.r[8].wrapping_add(0x00000008), p.r[2]);
-                p.r[2] = 0u32 | 0xAE0;
-                p.w32(p.r[8].wrapping_add(0x0000000C), p.r[2]);
-                p.r[2] = 0u32 | 0x12F0;
-                p.w32(p.r[8].wrapping_add(0x00000010), p.r[2]);
-                p.r[2] = 0u32 | 0x3AE0;
-                p.w32(p.r[8].wrapping_add(0x00000014), p.r[2]);
-                p.r[2] = 0u32.wrapping_add(0xFFFFF290);
-                p.r[3] = 0u32 | 0xFB0;
-                p.w32(p.r[8].wrapping_add(0x00000018), p.r[2]);
-                p.r[2] = 0u32 | 0x1;
-                p.w32(p.r[8].wrapping_add(0x0000001C), p.r[3]);
-                p.w8(p.r[8].wrapping_add(0x00000002), p.r[2] as u8);
-                p.r[2] = 0u32 | 0x3B98;
-                p.w32(p.r[9].wrapping_add(0x00000008), p.r[2]);
-                p.r[2] = 0u32.wrapping_add(0xFFFFF550);
-                p.w32(p.r[9].wrapping_add(0x0000000C), p.r[2]);
-                p.r[2] = 0u32 | 0x700;
-                p.w32(p.r[9].wrapping_add(0x00000010), p.r[3]);
-                p.w32(p.r[9].wrapping_add(0x00000014), p.r[2]);
-                p.r[2] = 0u32 | 0xC0;
-                p.w32(p.r[9].wrapping_add(0x00000018), p.r[2]);
-                p.r[2] = 0u32 | 0x12D0;
-                p.pc = 0x801154A0;
-            }
-            0x801154A0 => {
-                p.cycles += 4;
-                p.w32(p.r[9].wrapping_add(0x0000001C), p.r[2]);
-                p.w8(p.r[9].wrapping_add(0x00000002), 0u32 as u8);
-                p.pc = 0x80115664;
-                return;
-            }
-            0x801154B0 => {
-                p.cycles += 25;
-                p.r[2] = 0u32.wrapping_add(0xFFFFFE80);
-                p.w32(p.r[8].wrapping_add(0x00000008), p.r[2]);
-                p.r[2] = 0u32 | 0x1EF0;
-                p.w32(p.r[8].wrapping_add(0x0000000C), p.r[2]);
-                p.r[2] = 0u32 | 0xC0;
-                p.w32(p.r[8].wrapping_add(0x00000010), p.r[2]);
-                p.r[2] = 0u32 | 0x1DA0;
-                p.w32(p.r[8].wrapping_add(0x00000014), 0u32);
-                p.w32(p.r[8].wrapping_add(0x00000018), p.r[2]);
-                p.r[2] = 0u32 | 0x340;
-                p.r[4] = 0u32 | 0x2;
-                p.r[3] = 0u32.wrapping_add(0xFFFFE800);
-                p.w32(p.r[8].wrapping_add(0x0000001C), p.r[2]);
-                p.r[2] = 0u32 | 0xE8;
-                p.w8(p.r[8].wrapping_add(0x00000002), p.r[4] as u8);
-                p.w32(p.r[9].wrapping_add(0x00000008), 0u32);
-                p.w32(p.r[9].wrapping_add(0x0000000C), p.r[3]);
-                p.w32(p.r[9].wrapping_add(0x00000010), p.r[2]);
-                p.r[2] = 0u32 | 0x540;
-                p.w32(p.r[9].wrapping_add(0x00000014), 0u32);
-                p.w32(p.r[9].wrapping_add(0x00000018), p.r[3]);
-                p.w32(p.r[9].wrapping_add(0x0000001C), p.r[2]);
-                p.w8(p.r[9].wrapping_add(0x00000002), p.r[4] as u8);
-                p.pc = 0x80115664;
-                return;
-            }
-            0x80115514 => {
-                p.cycles += 31;
-                p.r[2] = 0u32 | 0x4C0;
-                p.w32(p.r[8].wrapping_add(0x00000008), 0u32);
-                p.w32(p.r[8].wrapping_add(0x0000000C), 0u32);
-                p.w32(p.r[8].wrapping_add(0x00000010), p.r[2]);
-                p.r[2] = 0u32 | 0x6F0;
-                p.r[4] = 0u32 | 0x2;
-                p.r[6] = 0u32.wrapping_add(0xFFFFF598);
-                p.r[5] = 0u32 | 0x420;
-                p.r[3] = 0u32.wrapping_add(0xFFFFED40);
-                p.w32(p.r[8].wrapping_add(0x00000014), 0u32);
-                p.w32(p.r[8].wrapping_add(0x00000018), 0u32);
-                p.w32(p.r[8].wrapping_add(0x0000001C), p.r[2]);
-                p.r[2] = 0u32 | 0x190;
-                p.w8(p.r[8].wrapping_add(0x00000002), p.r[4] as u8);
-                p.w32(p.r[9].wrapping_add(0x00000008), 0u32);
-                p.w32(p.r[9].wrapping_add(0x0000000C), p.r[6]);
-                p.w32(p.r[9].wrapping_add(0x00000010), p.r[5]);
-                p.w32(p.r[9].wrapping_add(0x00000014), 0u32);
-                p.w32(p.r[9].wrapping_add(0x00000018), p.r[3]);
-                p.w32(p.r[9].wrapping_add(0x0000001C), p.r[2]);
-                p.w8(p.r[9].wrapping_add(0x00000002), p.r[4] as u8);
-                p.w32(p.r[7].wrapping_add(0x00000008), 0u32);
-                p.w32(p.r[7].wrapping_add(0x0000000C), p.r[3]);
-                p.w32(p.r[7].wrapping_add(0x00000010), p.r[2]);
-                p.r[2] = 0u32 | 0x1;
-                p.w32(p.r[7].wrapping_add(0x00000014), 0u32);
-                p.w32(p.r[7].wrapping_add(0x00000018), p.r[6]);
-                p.w32(p.r[7].wrapping_add(0x0000001C), p.r[5]);
-                p.w8(p.r[7].wrapping_add(0x00000002), p.r[2] as u8);
-                p.pc = 0x80115664;
-                return;
-            }
-            0x80115590 => {
-                p.cycles += 28;
-                p.r[2] = 0u32.wrapping_add(0xFFFFECE0);
-                p.w32(p.r[8].wrapping_add(0x00000008), p.r[2]);
-                p.r[2] = 0u32.wrapping_add(0xFFFFF898);
-                p.w32(p.r[8].wrapping_add(0x0000000C), p.r[2]);
-                p.r[2] = 0u32 | 0x1918;
-                p.w32(p.r[8].wrapping_add(0x00000010), p.r[2]);
-                p.r[2] = 0u32.wrapping_add(0xFFFFEA88);
-                p.w32(p.r[8].wrapping_add(0x00000014), p.r[2]);
-                p.r[2] = 0u32.wrapping_add(0xFFFFF578);
-                p.w32(p.r[8].wrapping_add(0x00000018), p.r[2]);
-                p.r[2] = 0u32 | 0x2048;
-                p.r[3] = 0u32 | 0x2;
-                p.w32(p.r[8].wrapping_add(0x0000001C), p.r[2]);
-                p.r[2] = 0u32 | 0x1518;
-                p.w8(p.r[8].wrapping_add(0x00000002), p.r[3] as u8);
-                p.w32(p.r[9].wrapping_add(0x00000008), p.r[2]);
-                p.r[2] = 0u32 | 0x898;
-                p.w32(p.r[9].wrapping_add(0x0000000C), p.r[2]);
-                p.r[2] = 0u32 | 0x1900;
-                p.w32(p.r[9].wrapping_add(0x00000010), p.r[2]);
-                p.r[2] = 0u32 | 0x578;
-                p.w32(p.r[9].wrapping_add(0x00000014), p.r[2]);
-                p.r[2] = 0u32 | 0xD48;
-                p.w32(p.r[9].wrapping_add(0x00000018), p.r[2]);
-                p.r[2] = 0u32 | 0x1DC0;
-                p.w32(p.r[9].wrapping_add(0x0000001C), p.r[2]);
-                p.pc = 0x80115660;
-                return;
-            }
-            _ => { if !ran { p.on_uncompiled(); } return; }
-        }
-        ran = true;
-    }
-}
-
-pub fn f_80115600(p: &mut Psx) {
-    let mut ran = false;
-    loop {
-        match p.pc {
-            0x80115600 => {
-                p.cycles += 24;
-                p.r[2] = 0u32 | 0x12C0;
-                p.w32(p.r[8].wrapping_add(0x00000008), p.r[2]);
-                p.r[2] = 0u32 | 0x11F8;
-                p.r[5] = 0u32 | 0x18;
-                p.w32(p.r[8].wrapping_add(0x0000000C), p.r[2]);
-                p.r[2] = 0u32 | 0xFE8;
-                p.w32(p.r[8].wrapping_add(0x00000010), p.r[5]);
-                p.w32(p.r[8].wrapping_add(0x00000014), p.r[2]);
-                p.r[2] = 0u32 | 0xF78;
-                p.r[4] = 0u32 | 0x208;
-                p.r[3] = 0u32 | 0x2;
-                p.w32(p.r[8].wrapping_add(0x00000018), p.r[2]);
-                p.r[2] = 0u32 | 0x1290;
-                p.w32(p.r[8].wrapping_add(0x0000001C), p.r[4]);
-                p.w8(p.r[8].wrapping_add(0x00000002), p.r[3] as u8);
-                p.w32(p.r[9].wrapping_add(0x00000008), p.r[2]);
-                p.r[2] = 0u32.wrapping_add(0xFFFFECA0);
-                p.w32(p.r[9].wrapping_add(0x0000000C), p.r[2]);
-                p.r[2] = 0u32 | 0x1010;
-                p.w32(p.r[9].wrapping_add(0x00000010), p.r[5]);
-                p.w32(p.r[9].wrapping_add(0x00000014), p.r[2]);
-                p.r[2] = 0u32.wrapping_add(0xFFFFEFC0);
-                p.w32(p.r[9].wrapping_add(0x00000018), p.r[2]);
-                p.w32(p.r[9].wrapping_add(0x0000001C), p.r[4]);
-                p.pc = 0x80115660;
-            }
-            0x80115660 => {
-                p.cycles += 1;
-                p.w8(p.r[9].wrapping_add(0x00000002), p.r[3] as u8);
-                p.pc = 0x80115664;
-            }
-            0x80115664 => {
-                p.cycles += 2;
-                let j_tgt = p.r[31];
-                p.pc = j_tgt;
-                return;
-            }
-            0x8011566C => {
-                p.cycles += 5;
-                p.r[29] = p.r[29].wrapping_add(0xFFFFFFE8);
-                p.r[2] = p.r[6] & 0xFF;
-                p.w32(p.r[29].wrapping_add(0x00000014), p.r[31]);
-                let b_taken = p.r[2] == 0u32;
-                p.w32(p.r[29].wrapping_add(0x00000010), p.r[16]);
-                p.pc = if b_taken { 0x8011568C } else { 0x80115680 };
-            }
-            0x80115680 => {
-                p.cycles += 3;
-                p.r[3] = p.r32(p.r[5].wrapping_add(0x00000090));
-                p.r[2] = 0u32 | 0xF0;
-                p.pc = 0x80115694;
-            }
-            0x8011568C => {
-                p.cycles += 2;
-                p.r[3] = p.r32(p.r[5].wrapping_add(0x00000030));
-                p.r[2] = 0u32 | 0xF0;
-                p.pc = 0x80115694;
-            }
-            0x80115694 => {
-                p.cycles += 2;
-                let b_taken = p.r[3] != p.r[2];
-                p.pc = if b_taken { 0x801156A4 } else { 0x8011569C };
-            }
-            0x8011569C => {
-                p.cycles += 2;
-                let b_taken = p.r[4] == 0u32;
-                p.pc = if b_taken { 0x801157C0 } else { 0x801156A4 };
-                if b_taken { return; }
-            }
-            0x801156A4 => {
-                p.cycles += 10;
-                p.r[2] = p.r[4] << 2;
-                p.r[2] = p.r[2].wrapping_add(p.r[4]);
-                p.r[2] = p.r[2] << 3;
-                p.r[3] = 0x80180000;
-                p.r[3] = p.r[3].wrapping_add(0x00007934);
-                p.r[16] = p.r[2].wrapping_add(p.r[3]);
-                p.r[2] = p.r8(p.r[16].wrapping_add(0x00000000)) as u32;
-                                let b_taken = p.r[2] != 0u32;
-                p.pc = if b_taken { 0x801157C0 } else { 0x801156CC };
-                if b_taken { return; }
-            }
-            0x801156CC => {
-                p.cycles += 13;
-                p.r[2] = p.r8(p.r[16].wrapping_add(0x00000002)) as u32;
-                                p.r[2] = p.r[2] << 24;
-                p.r[2] = ((p.r[2] as i32) >> 24) as u32;
-                p.r[3] = p.r[2] << 2;
-                p.r[3] = p.r[3].wrapping_add(p.r[2]);
-                p.r[3] = p.r[3] << 3;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[3]);
-                p.r[2] = (p.r8(p.r[1].wrapping_add(0x00007934)) as i8 as i32) as u32;
-                                let b_taken = p.r[2] != 0u32;
-                p.r[2] = 0u32 | 0x1;
-                p.pc = if b_taken { 0x801157C0 } else { 0x80115700 };
-                if b_taken { return; }
-            }
-            0x80115700 => {
-                p.cycles += 22;
-                p.r[3] = p.r32(p.r[16].wrapping_add(0x00000024));
-                p.w8(p.r[16].wrapping_add(0x00000000), p.r[2] as u8);
-                p.r[2] = 0u32 | 0x1;
-                p.w16(p.r[16].wrapping_add(0x00000004), 0u32 as u16);
-                p.w8(p.r[16].wrapping_add(0x00000001), p.r[6] as u8);
-                p.w32(p.r[16].wrapping_add(0x00000020), p.r[5]);
-                p.w32(p.r[3].wrapping_add(0x00000008), p.r[2]);
-                p.r[3] = p.r32(p.r[16].wrapping_add(0x00000024));
-                p.r[2] = p.r32(p.r[16].wrapping_add(0x00000008));
+            0x8012601C => {
+                cyc += 15;
+                p.r[3] = p.r32(p.r[18].wrapping_add(0x00000038));
+                p.r[2] = 0x80160000;
+                p.r[2] = p.ram[0x58FCE];
                                 p.w32(p.r[3].wrapping_add(0x000000A8), p.r[2]);
-                p.r[3] = p.r32(p.r[16].wrapping_add(0x00000024));
-                p.r[2] = p.r32(p.r[16].wrapping_add(0x0000000C));
+                p.r[3] = p.r32(p.r[18].wrapping_add(0x00000038));
+                p.r[2] = 0x80160000;
+                p.r[2] = p.ram[0x58FCF];
                                 p.w32(p.r[3].wrapping_add(0x000000AC), p.r[2]);
-                p.r[3] = p.r32(p.r[16].wrapping_add(0x00000024));
-                p.r[2] = p.r32(p.r[16].wrapping_add(0x00000010));
+                p.r[3] = p.r32(p.r[18].wrapping_add(0x00000038));
+                p.r[2] = 0x80160000;
+                p.r[2] = p.ram[0x58FD0];
+                p.cycles = cyc; p.pc = 0x801263F4; return;
+            }
+            0x80126058 => {
+                cyc += 2;
+                p.r[31] = 0x80126060;
+                p.r[17] = 0xA03C0000;
+                p.cycles = cyc; p.pc = 0x80138888; return;
+            }
+            0x80126060 => {
+                cyc += 12;
+                p.r[3] = 0x66660000;
+                p.r[3] = 0x66666667;
+                p.op_mult(p.r[2], p.r[3]);
+                p.r[17] = p.r[17] | 0x1689;
+                p.r[3] = ((p.r[2] as i32) >> 31) as u32;
+                p.r[6] = p.hi;
+                p.r[4] = ((p.r[6] as i32) >> 1) as u32;
+                p.r[19] = p.r[4].wrapping_sub(p.r[3]);
+                p.r[3] = p.r[19] << 2;
+                p.r[3] = p.r[3].wrapping_add(p.r[19]);
+                p.r[31] = 0x80126090;
+                p.r[19] = p.r[2].wrapping_sub(p.r[3]);
+                p.cycles = cyc; p.pc = 0x80138888; return;
+            }
+            0x80126090 => {
+                cyc += 17;
+                p.op_mult(p.r[2], p.r[17]);
+                p.r[5] = p.r32(p.r[18].wrapping_add(0x00000038));
+                p.r[16] = p.r[19] << 1;
+                p.r[16] = p.r[16].wrapping_add(p.r[19]);
+                p.r[16] = p.r[16] << 2;
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[16]);
+                p.r[4] = p.r32(p.r[1].wrapping_add(0x00003F50));
+                p.r[6] = p.hi;
+                p.r[3] = p.r[6].wrapping_add(p.r[2]);
+                p.r[3] = ((p.r[3] as i32) >> 8) as u32;
+                p.r[2] = ((p.r[2] as i32) >> 31) as u32;
+                p.r[3] = p.r[3].wrapping_sub(p.r[2]);
+                p.r[4] = p.r[4].wrapping_add(p.r[3]);
+                p.w32(p.r[5].wrapping_add(0x000000A8), p.r[4]);
+                p.r[31] = 0x801260D4;
+                p.cycles = cyc; p.pc = 0x80138888; return;
+            }
+            0x801260D4 => {
+                cyc += 18;
+                p.op_mult(p.r[2], p.r[17]);
+                p.r[5] = p.r32(p.r[18].wrapping_add(0x00000038));
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[16]);
+                p.r[4] = p.r32(p.r[1].wrapping_add(0x00003F54));
+                p.r[6] = p.hi;
+                p.r[3] = p.r[6].wrapping_add(p.r[2]);
+                p.r[3] = ((p.r[3] as i32) >> 8) as u32;
+                p.r[2] = ((p.r[2] as i32) >> 31) as u32;
+                p.r[3] = p.r[3].wrapping_sub(p.r[2]);
+                p.r[4] = p.r[4].wrapping_add(p.r[3]);
+                p.w32(p.r[5].wrapping_add(0x000000AC), p.r[4]);
+                p.r[3] = p.r32(p.r[18].wrapping_add(0x00000038));
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[16]);
+                p.r[2] = p.r32(p.r[1].wrapping_add(0x00003F58));
+                p.cycles = cyc; p.pc = 0x801263F4; return;
+            }
+            0x8012611C => {
+                cyc += 6;
+                p.r[2] = p.r16(p.r[18].wrapping_add(0x00000004)) as u32;
+                p.r[3] = 0x00000202;
+                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
+                let b_taken = p.r[2] == p.r[3];
+                cur_pc = if b_taken { 0x8012614C } else { 0x80126134 };
+            }
+            0x80126134 => {
+                cyc += 6;
+                p.r[2] = p.r16(p.r[18].wrapping_add(0x00000004)) as u32;
+                p.r[3] = 0x00000205;
+                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
+                let b_taken = p.r[2] != p.r[3];
+                cur_pc = if b_taken { 0x80126278 } else { 0x8012614C };
+            }
+            0x8012614C => {
+                cyc += 2;
+                p.r[31] = 0x80126154;
+                p.r[17] = 0xA03C0000;
+                p.cycles = cyc; p.pc = 0x80138888; return;
+            }
+            0x80126154 => {
+                cyc += 12;
+                p.r[3] = 0x66660000;
+                p.r[3] = 0x66666667;
+                p.op_mult(p.r[2], p.r[3]);
+                p.r[17] = p.r[17] | 0x1689;
+                p.r[3] = ((p.r[2] as i32) >> 31) as u32;
+                p.r[6] = p.hi;
+                p.r[4] = ((p.r[6] as i32) >> 1) as u32;
+                p.r[19] = p.r[4].wrapping_sub(p.r[3]);
+                p.r[3] = p.r[19] << 2;
+                p.r[3] = p.r[3].wrapping_add(p.r[19]);
+                p.r[31] = 0x80126184;
+                p.r[19] = p.r[2].wrapping_sub(p.r[3]);
+                p.cycles = cyc; p.pc = 0x80138888; return;
+            }
+            0x80126184 => {
+                cyc += 17;
+                p.op_mult(p.r[2], p.r[17]);
+                p.r[5] = p.r32(p.r[18].wrapping_add(0x00000038));
+                p.r[16] = p.r[19] << 1;
+                p.r[16] = p.r[16].wrapping_add(p.r[19]);
+                p.r[16] = p.r[16] << 3;
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[16]);
+                p.r[4] = p.r32(p.r[1].wrapping_add(0x00003F8C));
+                p.r[6] = p.hi;
+                p.r[3] = p.r[6].wrapping_add(p.r[2]);
+                p.r[3] = ((p.r[3] as i32) >> 8) as u32;
+                p.r[2] = ((p.r[2] as i32) >> 31) as u32;
+                p.r[3] = p.r[3].wrapping_sub(p.r[2]);
+                p.r[4] = p.r[4].wrapping_add(p.r[3]);
+                p.w32(p.r[5].wrapping_add(0x000000A8), p.r[4]);
+                p.r[31] = 0x801261C8;
+                p.cycles = cyc; p.pc = 0x80138888; return;
+            }
+            0x801261C8 => {
+                cyc += 44;
+                p.op_mult(p.r[2], p.r[17]);
+                p.r[5] = p.r32(p.r[18].wrapping_add(0x00000038));
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[16]);
+                p.r[4] = p.r32(p.r[1].wrapping_add(0x00003F90));
+                p.r[6] = p.hi;
+                p.r[3] = p.r[6].wrapping_add(p.r[2]);
+                p.r[3] = ((p.r[3] as i32) >> 8) as u32;
+                p.r[2] = ((p.r[2] as i32) >> 31) as u32;
+                p.r[3] = p.r[3].wrapping_sub(p.r[2]);
+                p.r[4] = p.r[4].wrapping_add(p.r[3]);
+                p.w32(p.r[5].wrapping_add(0x000000AC), p.r[4]);
+                p.r[3] = p.r32(p.r[18].wrapping_add(0x00000038));
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[16]);
+                p.r[2] = p.r32(p.r[1].wrapping_add(0x00003F94));
                                 p.w32(p.r[3].wrapping_add(0x000000B0), p.r[2]);
-                p.r[2] = p.r[6] & 0xFF;
-                let b_taken = p.r[2] != 0u32;
-                p.pc = if b_taken { 0x80115768 } else { 0x80115758 };
+                p.r[2] = p.r32(p.r[18].wrapping_add(0x00000038));
+                                p.w16(p.r[2].wrapping_add(0x000000A0), 0u32 as u16);
+                p.r[2] = p.r32(p.r[18].wrapping_add(0x00000038));
+                                p.w16(p.r[2].wrapping_add(0x000000A2), 0u32 as u16);
+                p.r[2] = p.r32(p.r[18].wrapping_add(0x00000038));
+                                p.w16(p.r[2].wrapping_add(0x000000A4), 0u32 as u16);
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[16]);
+                p.r[2] = p.r32(p.r[1].wrapping_add(0x00003F98));
+                                p.w32(p.r[18].wrapping_add(0x0000000C), p.r[2]);
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[16]);
+                p.r[2] = p.r32(p.r[1].wrapping_add(0x00003F9C));
+                                p.w32(p.r[18].wrapping_add(0x00000010), p.r[2]);
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[16]);
+                p.r[2] = p.r32(p.r[1].wrapping_add(0x00003FA0));
+                                p.w32(p.r[18].wrapping_add(0x00000014), p.r[2]);
+                p.r[2] = 0x00000001;
+                p.cycles = cyc; p.pc = 0x80126424; return;
             }
-            0x80115758 => {
-                p.cycles += 4;
-                p.r[2] = p.r8(p.r[5].wrapping_add(0x00000034)) as u32;
-                                let b_taken = p.r[2] == 0u32;
-                p.pc = if b_taken { 0x801157C0 } else { 0x80115768 };
-                if b_taken { return; }
+            0x80126278 => {
+                cyc += 2;
+                p.r[31] = 0x80126280;
+                p.r[17] = 0xA03C0000;
+                p.cycles = cyc; p.pc = 0x80138888; return;
             }
-            0x80115768 => {
-                p.cycles += 2;
-                p.r[31] = 0x80115770;
-                p.pc = 0x800D1C18;
-                return;
+            0x80126280 => {
+                cyc += 13;
+                p.r[3] = 0x66660000;
+                p.r[3] = 0x66666667;
+                p.op_mult(p.r[2], p.r[3]);
+                p.r[17] = p.r[17] | 0x1689;
+                p.r[3] = ((p.r[2] as i32) >> 31) as u32;
+                p.r[6] = p.hi;
+                p.r[4] = ((p.r[6] as i32) >> 2) as u32;
+                p.r[19] = p.r[4].wrapping_sub(p.r[3]);
+                p.r[3] = p.r[19] << 2;
+                p.r[3] = p.r[3].wrapping_add(p.r[19]);
+                p.r[3] = p.r[3] << 1;
+                p.r[31] = 0x801262B4;
+                p.r[19] = p.r[2].wrapping_sub(p.r[3]);
+                p.cycles = cyc; p.pc = 0x80138888; return;
             }
-            0x80115770 => {
-                p.cycles += 2;
-                let b_taken = p.r[2] != 0u32;
-                p.pc = if b_taken { 0x8011578C } else { 0x80115778 };
+            0x801262B4 => {
+                cyc += 17;
+                p.op_mult(p.r[2], p.r[17]);
+                p.r[5] = p.r32(p.r[18].wrapping_add(0x00000038));
+                p.r[16] = p.r[19] << 1;
+                p.r[16] = p.r[16].wrapping_add(p.r[19]);
+                p.r[16] = p.r[16] << 2;
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[16]);
+                p.r[4] = p.r32(p.r[1].wrapping_add(0x00004004));
+                p.r[6] = p.hi;
+                p.r[3] = p.r[6].wrapping_add(p.r[2]);
+                p.r[3] = ((p.r[3] as i32) >> 8) as u32;
+                p.r[2] = ((p.r[2] as i32) >> 31) as u32;
+                p.r[3] = p.r[3].wrapping_sub(p.r[2]);
+                p.r[4] = p.r[4].wrapping_add(p.r[3]);
+                p.w32(p.r[5].wrapping_add(0x000000A8), p.r[4]);
+                p.r[31] = 0x801262F8;
+                p.cycles = cyc; p.pc = 0x80138888; return;
             }
-            0x80115778 => {
-                p.cycles += 3;
-                p.r[4] = p.r32(p.r[16].wrapping_add(0x00000024));
-                p.r[31] = 0x80115784;
-                p.r[4] = p.r[4].wrapping_add(0x000000A8);
-                p.pc = 0x800D3550;
-                return;
-            }
-            0x80115784 => {
-                p.cycles += 2;
-                p.pc = 0x8011579C;
-            }
-            0x8011578C => {
-                p.cycles += 4;
-                p.r[4] = p.r32(p.r[16].wrapping_add(0x00000024));
-                p.r[5] = 0u32.wrapping_add(0xFFFFFFFF);
-                p.r[31] = 0x8011579C;
-                p.r[4] = p.r[4].wrapping_add(0x000000A8);
-                p.pc = 0x800D3570;
-                return;
-            }
-            0x8011579C => {
-                p.cycles += 2;
-                p.r[31] = 0x801157A4;
-                p.pc = 0x800D3590;
-                return;
-            }
-            0x801157A4 => {
-                p.cycles += 2;
-                p.r[31] = 0x801157AC;
-                p.r[16] = p.r[2].wrapping_add(0u32);
-                p.pc = 0x800D35A0;
-                return;
-            }
-            0x801157AC => {
-                p.cycles += 5;
-                p.r[4] = 0u32 | 0x17;
-                p.r[5] = p.r[16].wrapping_add(0u32);
-                p.r[6] = p.r[2].wrapping_add(0u32);
-                p.r[31] = 0x801157C0;
-                p.r[7] = 0u32 | 0x63;
-                p.pc = 0x800D3334;
-                return;
-            }
-            _ => { if !ran { p.on_uncompiled(); } return; }
+            _ => { p.cycles = cyc; p.pc = cur_pc; if !ran { p.on_uncompiled(); } return; }
         }
         ran = true;
     }
 }
 
-pub fn f_801157c0(p: &mut Psx) {
+pub fn f_801262f8(p: &mut Psx) {
+    let mut cur_pc = p.pc;
+    let mut cyc = p.cycles;
     let mut ran = false;
     loop {
-        match p.pc {
-            0x801157C0 => {
-                p.cycles += 5;
-                p.r[31] = p.r32(p.r[29].wrapping_add(0x00000014));
-                p.r[16] = p.r32(p.r[29].wrapping_add(0x00000010));
-                p.r[29] = p.r[29].wrapping_add(0x00000018);
-                let j_tgt = p.r[31];
-                p.pc = j_tgt;
-                return;
+        match cur_pc {
+            0x801262F8 => {
+                cyc += 18;
+                p.op_mult(p.r[2], p.r[17]);
+                p.r[5] = p.r32(p.r[18].wrapping_add(0x00000038));
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[16]);
+                p.r[4] = p.r32(p.r[1].wrapping_add(0x00004008));
+                p.r[6] = p.hi;
+                p.r[3] = p.r[6].wrapping_add(p.r[2]);
+                p.r[3] = ((p.r[3] as i32) >> 8) as u32;
+                p.r[2] = ((p.r[2] as i32) >> 31) as u32;
+                p.r[3] = p.r[3].wrapping_sub(p.r[2]);
+                p.r[4] = p.r[4].wrapping_add(p.r[3]);
+                p.w32(p.r[5].wrapping_add(0x000000AC), p.r[4]);
+                p.r[3] = p.r32(p.r[18].wrapping_add(0x00000038));
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[16]);
+                p.r[2] = p.r32(p.r[1].wrapping_add(0x0000400C));
+                cur_pc = 0x801263F4;
             }
-            0x801157D4 => {
-                p.cycles += 15;
-                p.r[29] = p.r[29].wrapping_add(0xFFFFFFC8);
-                p.w32(p.r[29].wrapping_add(0x00000028), p.r[22]);
-                p.r[22] = 0u32.wrapping_add(0u32);
-                p.w32(p.r[29].wrapping_add(0x00000024), p.r[21]);
-                p.r[21] = 0u32.wrapping_add(0u32);
-                p.w32(p.r[29].wrapping_add(0x0000002C), p.r[23]);
-                p.r[23] = 0u32.wrapping_add(0u32);
-                p.w32(p.r[29].wrapping_add(0x00000030), p.r[30]);
-                p.r[30] = 0u32.wrapping_add(0u32);
-                p.w32(p.r[29].wrapping_add(0x00000034), p.r[31]);
-                p.w32(p.r[29].wrapping_add(0x00000020), p.r[20]);
-                p.w32(p.r[29].wrapping_add(0x0000001C), p.r[19]);
-                p.w32(p.r[29].wrapping_add(0x00000018), p.r[18]);
-                p.w32(p.r[29].wrapping_add(0x00000014), p.r[17]);
-                p.w32(p.r[29].wrapping_add(0x00000010), p.r[16]);
-                p.pc = 0x80115810;
+            0x80126340 => {
+                cyc += 2;
+                p.r[31] = 0x80126348;
+                p.cycles = cyc; p.pc = 0x80138888; return;
             }
-            0x80115810 => {
-                p.cycles += 7;
-                p.r[2] = 0x80180000;
-                p.r[2] = p.r[2].wrapping_add(0x00007934);
-                p.r[16] = p.r[30].wrapping_add(p.r[2]);
-                p.r[2] = p.r8(p.r[16].wrapping_add(0x00000000)) as u32;
-                                let b_taken = p.r[2] == 0u32;
-                p.pc = if b_taken { 0x80115A04 } else { 0x8011582C };
-                if b_taken { return; }
+            0x80126348 => {
+                cyc += 3;
+                p.r[5] = p.r[2];
+                let b_taken = (p.r[5] as i32) >= 0;
+                cur_pc = if b_taken { 0x80126358 } else { 0x80126354 };
             }
-            0x8011582C => {
-                p.cycles += 5;
-                p.r[18] = p.r32(p.r[16].wrapping_add(0x00000020));
-                p.r[2] = p.r8(p.r[16].wrapping_add(0x00000001)) as u32;
-                                let b_taken = p.r[2] == 0u32;
-                p.r[17] = p.r[18].wrapping_add(0x000006DC);
-                p.pc = if b_taken { 0x80115858 } else { 0x80115840 };
+            0x80126354 => {
+                cyc += 1;
+                p.r[2] = p.r[5].wrapping_add(0x00000007);
+                cur_pc = 0x80126358;
             }
-            0x80115840 => {
-                p.cycles += 6;
-                p.r[19] = p.r[18].wrapping_add(0x000005A4);
-                p.r[20] = p.r[18].wrapping_add(0x0000014C);
-                p.r[2] = p.r32(p.r[18].wrapping_add(0x00000090));
-                p.r[22] = p.r[18].wrapping_add(0x00000014);
-                p.r[21] = p.r[18].wrapping_add(0x0000000C);
-                p.pc = 0x80115868;
+            0x80126358 => {
+                cyc += 4;
+                p.r[19] = ((p.r[2] as i32) >> 3) as u32;
+                p.r[2] = p.r[19] << 3;
+                p.r[31] = 0x80126368;
+                p.r[19] = p.r[5].wrapping_sub(p.r[2]);
+                p.cycles = cyc; p.pc = 0x80138888; return;
             }
-            0x80115858 => {
-                p.cycles += 4;
-                p.r[17] = p.r[18].wrapping_add(0x0000071C);
-                p.r[19] = p.r[18].wrapping_add(0x000005E4);
-                p.r[20] = p.r[18].wrapping_add(0x000004FC);
-                p.r[2] = p.r32(p.r[18].wrapping_add(0x00000030));
-                p.pc = 0x80115868;
+            0x80126368 => {
+                cyc += 19;
+                p.r[17] = 0xA03C0000;
+                p.r[17] = 0xA03C1689;
+                p.op_mult(p.r[2], p.r[17]);
+                p.r[5] = p.r32(p.r[18].wrapping_add(0x00000038));
+                p.r[16] = p.r[19] << 1;
+                p.r[16] = p.r[16].wrapping_add(p.r[19]);
+                p.r[16] = p.r[16] << 2;
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[16]);
+                p.r[4] = p.r32(p.r[1].wrapping_add(0x0000407C));
+                p.r[6] = p.hi;
+                p.r[3] = p.r[6].wrapping_add(p.r[2]);
+                p.r[3] = ((p.r[3] as i32) >> 8) as u32;
+                p.r[2] = ((p.r[2] as i32) >> 31) as u32;
+                p.r[3] = p.r[3].wrapping_sub(p.r[2]);
+                p.r[4] = p.r[4].wrapping_add(p.r[3]);
+                p.w32(p.r[5].wrapping_add(0x000000A8), p.r[4]);
+                p.r[31] = 0x801263B4;
+                p.cycles = cyc; p.pc = 0x80138888; return;
             }
-            0x80115868 => {
-                p.cycles += 12;
-                p.r[2] = p.r16(p.r[16].wrapping_add(0x00000004)) as u32;
-                                p.r[2] = p.r[2].wrapping_add(0x00000001);
-                p.w16(p.r[16].wrapping_add(0x00000004), p.r[2] as u16);
-                p.r[2] = p.r16(p.r[16].wrapping_add(0x00000004)) as u32;
-                p.r[2] = p.r16(p.r[16].wrapping_add(0x00000004)) as u32;
-                                p.r[2] = p.r[2] << 16;
-                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
-                p.r[2] = if (p.r[2] as i32) < 10 { 1 } else { 0 };
-                let b_taken = p.r[2] == 0u32;
-                p.pc = if b_taken { 0x801158A4 } else { 0x80115898 };
+            0x801263B4 => {
+                cyc += 16;
+                p.op_mult(p.r[2], p.r[17]);
+                p.r[5] = p.r32(p.r[18].wrapping_add(0x00000038));
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[16]);
+                p.r[4] = p.r32(p.r[1].wrapping_add(0x00004080));
+                p.r[6] = p.hi;
+                p.r[3] = p.r[6].wrapping_add(p.r[2]);
+                p.r[3] = ((p.r[3] as i32) >> 8) as u32;
+                p.r[2] = ((p.r[2] as i32) >> 31) as u32;
+                p.r[3] = p.r[3].wrapping_sub(p.r[2]);
+                p.r[4] = p.r[4].wrapping_add(p.r[3]);
+                p.w32(p.r[5].wrapping_add(0x000000AC), p.r[4]);
+                p.r[3] = p.r32(p.r[18].wrapping_add(0x00000038));
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[16]);
+                p.r[2] = p.r32(p.r[1].wrapping_add(0x00004084));
+                cur_pc = 0x801263F4;
             }
-            0x80115898 => {
-                p.cycles += 3;
-                p.w16(p.r[17].wrapping_add(0x00000008), 0u32 as u16);
-                p.w16(p.r[17].wrapping_add(0x0000000A), 0u32 as u16);
-                p.w16(p.r[17].wrapping_add(0x0000000C), 0u32 as u16);
-                p.pc = 0x801158A4;
-            }
-            0x801158A4 => {
-                p.cycles += 6;
-                p.r[2] = p.r16(p.r[16].wrapping_add(0x00000004)) as u32;
-                p.r[3] = 0u32 | 0xA;
-                p.r[2] = p.r[2] << 16;
-                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
-                let b_taken = p.r[2] != p.r[3];
-                p.pc = if b_taken { 0x801159C0 } else { 0x801158BC };
-            }
-            0x801158BC => {
-                p.cycles += 12;
-                p.w32(p.r[20].wrapping_add(0x000000A0), 0u32);
-                p.r[2] = p.r32(p.r[16].wrapping_add(0x00000014));
-                                p.w32(p.r[17].wrapping_add(0x00000020), p.r[2]);
-                p.r[2] = p.r32(p.r[16].wrapping_add(0x00000018));
-                                p.w32(p.r[17].wrapping_add(0x00000024), p.r[2]);
-                p.r[2] = p.r32(p.r[16].wrapping_add(0x0000001C));
-                p.r[4] = p.r[19].wrapping_add(0u32);
-                p.w32(p.r[17].wrapping_add(0x00000028), p.r[2]);
-                p.r[31] = 0x801158EC;
-                p.pc = 0x800F34D4;
-                return;
-            }
-            0x801158EC => {
-                p.cycles += 5;
-                p.r[4] = p.r32(p.r[16].wrapping_add(0x00000014));
-                p.r[5] = p.r32(p.r[16].wrapping_add(0x00000018));
-                p.r[6] = p.r32(p.r[17].wrapping_add(0x00000028));
-                p.r[31] = 0x80115900;
-                p.pc = 0x800EFF34;
-                return;
-            }
-            0x80115900 => {
-                p.cycles += 3;
-                p.r[4] = p.r[19].wrapping_add(0u32);
-                p.r[31] = 0x8011590C;
-                p.r[5] = p.r[2].wrapping_add(0u32);
-                p.pc = 0x800F3628;
-                return;
-            }
-            0x8011590C => {
-                p.cycles += 3;
-                p.r[5] = p.r32(p.r[17].wrapping_add(0x00000028));
-                p.r[31] = 0x80115918;
-                p.r[4] = p.r[19].wrapping_add(0u32);
-                p.pc = 0x800F3670;
-                return;
-            }
-            0x80115918 => {
-                p.cycles += 3;
-                p.r[5] = p.r8(p.r[16].wrapping_add(0x00000001)) as u32;
-                p.r[31] = 0x80115924;
-                p.r[4] = p.r[18].wrapping_add(0u32);
-                p.pc = 0x800F0944;
-                return;
-            }
-            0x80115924 => {
-                p.cycles += 4;
-                p.r[2] = p.r8(p.r[16].wrapping_add(0x00000001)) as u32;
-                                let b_taken = p.r[2] == 0u32;
-                p.r[4] = p.r[18].wrapping_add(0u32);
-                p.pc = if b_taken { 0x80115984 } else { 0x80115934 };
-            }
-            0x80115934 => {
-                p.cycles += 20;
-                p.r[2] = p.r32(p.r[17].wrapping_add(0x00000020));
-                                p.w32(p.r[22].wrapping_add(0x00000000), p.r[2]);
-                p.r[2] = p.r32(p.r[17].wrapping_add(0x00000024));
-                                p.w32(p.r[22].wrapping_add(0x00000004), p.r[2]);
-                p.r[2] = p.r32(p.r[17].wrapping_add(0x00000028));
-                                p.w32(p.r[22].wrapping_add(0x00000008), p.r[2]);
-                p.r[2] = p.r32(p.r[17].wrapping_add(0x0000002C));
-                                p.w16(p.r[21].wrapping_add(0x00000000), p.r[2] as u16);
-                p.r[2] = p.r32(p.r[17].wrapping_add(0x00000030));
-                                p.w16(p.r[21].wrapping_add(0x00000002), p.r[2] as u16);
-                p.r[2] = p.r32(p.r[17].wrapping_add(0x00000034));
-                                p.w16(p.r[21].wrapping_add(0x00000004), p.r[2] as u16);
-                p.pc = 0x80115990;
-            }
-            0x80115984 => {
-                p.cycles += 3;
-                p.r[5] = p.r[23] << 16;
-                p.r[31] = 0x80115990;
-                p.r[5] = ((p.r[5] as i32) >> 16) as u32;
-                p.pc = 0x80115A48;
-                return;
-            }
-            0x80115990 => {
-                p.cycles += 12;
-                p.r[3] = p.r32(p.r[16].wrapping_add(0x00000024));
-                p.r[2] = p.r32(p.r[16].wrapping_add(0x00000014));
-                                p.w32(p.r[3].wrapping_add(0x000000A8), p.r[2]);
-                p.r[3] = p.r32(p.r[16].wrapping_add(0x00000024));
-                p.r[2] = p.r32(p.r[16].wrapping_add(0x00000018));
-                                p.w32(p.r[3].wrapping_add(0x000000AC), p.r[2]);
-                p.r[3] = p.r32(p.r[16].wrapping_add(0x00000024));
-                p.r[2] = p.r32(p.r[16].wrapping_add(0x0000001C));
+            0x801263F4 => {
+                cyc += 11;
                                 p.w32(p.r[3].wrapping_add(0x000000B0), p.r[2]);
-                p.pc = 0x801159C0;
+                p.r[2] = p.r32(p.r[18].wrapping_add(0x00000038));
+                                p.w16(p.r[2].wrapping_add(0x000000A0), 0u32 as u16);
+                p.r[2] = p.r32(p.r[18].wrapping_add(0x00000038));
+                                p.w16(p.r[2].wrapping_add(0x000000A2), 0u32 as u16);
+                p.r[2] = p.r32(p.r[18].wrapping_add(0x00000038));
+                                p.w16(p.r[2].wrapping_add(0x000000A4), 0u32 as u16);
+                cur_pc = 0x80126420;
             }
-            0x801159C0 => {
-                p.cycles += 6;
-                p.r[2] = p.r16(p.r[16].wrapping_add(0x00000004)) as u32;
-                p.r[3] = 0u32 | 0xB;
-                p.r[2] = p.r[2] << 16;
-                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
-                let b_taken = p.r[2] != p.r[3];
-                p.r[2] = 0u32 | 0x1;
-                p.pc = if b_taken { 0x801159DC } else { 0x801159D8 };
-                if b_taken { return; }
+            0x80126420 => {
+                cyc += 1;
+                p.r[2] = 0x00000001;
+                cur_pc = 0x80126424;
             }
-            0x801159D8 => {
-                p.cycles += 1;
-                p.w32(p.r[20].wrapping_add(0x000000A0), p.r[2]);
-                p.pc = 0x801159DC;
-                return;
+            0x80126424 => {
+                cyc += 4;
+                p.w8(p.r[18], p.r[19] as u8);
+                p.w8(p.r[18].wrapping_add(0x00000001), p.r[2] as u8);
+                p.w16(p.r[18].wrapping_add(0x00000008), 0u32 as u16);
+                p.w8(p.r[18].wrapping_add(0x00000002), 0u32 as u8);
+                cur_pc = 0x80126434;
             }
-            _ => { if !ran { p.on_uncompiled(); } return; }
-        }
-        ran = true;
-    }
-}
-
-pub fn f_801159dc(p: &mut Psx) {
-    let mut ran = false;
-    loop {
-        match p.pc {
-            0x801159DC => {
-                p.cycles += 6;
-                p.r[2] = p.r16(p.r[16].wrapping_add(0x00000004)) as u32;
-                p.r[3] = 0u32 | 0x28;
-                p.r[2] = p.r[2] << 16;
-                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
-                let b_taken = p.r[2] != p.r[3];
-                p.pc = if b_taken { 0x80115A04 } else { 0x801159F4 };
-            }
-            0x801159F4 => {
-                p.cycles += 4;
-                p.r[2] = p.r32(p.r[16].wrapping_add(0x00000024));
-                                p.w32(p.r[2].wrapping_add(0x00000008), 0u32);
-                p.w8(p.r[16].wrapping_add(0x00000000), 0u32 as u8);
-                p.pc = 0x80115A04;
-            }
-            0x80115A04 => {
-                p.cycles += 4;
-                p.r[23] = p.r[23].wrapping_add(0x00000001);
-                p.r[2] = if (p.r[23] as i32) < 3 { 1 } else { 0 };
-                let b_taken = p.r[2] != 0u32;
-                p.r[30] = p.r[30].wrapping_add(0x00000028);
-                p.pc = if b_taken { 0x80115810 } else { 0x80115A14 };
-                if b_taken { return; }
-            }
-            0x80115A14 => {
-                p.cycles += 13;
-                p.r[31] = p.r32(p.r[29].wrapping_add(0x00000034));
-                p.r[30] = p.r32(p.r[29].wrapping_add(0x00000030));
-                p.r[23] = p.r32(p.r[29].wrapping_add(0x0000002C));
-                p.r[22] = p.r32(p.r[29].wrapping_add(0x00000028));
-                p.r[21] = p.r32(p.r[29].wrapping_add(0x00000024));
-                p.r[20] = p.r32(p.r[29].wrapping_add(0x00000020));
+            0x80126434 => {
+                cyc += 8;
+                p.r[31] = p.r32(p.r[29].wrapping_add(0x00000020));
                 p.r[19] = p.r32(p.r[29].wrapping_add(0x0000001C));
                 p.r[18] = p.r32(p.r[29].wrapping_add(0x00000018));
                 p.r[17] = p.r32(p.r[29].wrapping_add(0x00000014));
                 p.r[16] = p.r32(p.r[29].wrapping_add(0x00000010));
-                p.r[29] = p.r[29].wrapping_add(0x00000038);
+                p.r[29] = p.r[29].wrapping_add(0x00000028);
                 let j_tgt = p.r[31];
-                p.pc = j_tgt;
-                return;
+                p.cycles = cyc; p.pc = j_tgt; return;
             }
-            0x80115A48 => {
-                p.cycles += 9;
-                p.r[29] = p.r[29].wrapping_add(0xFFFFFFE0);
-                p.w32(p.r[29].wrapping_add(0x00000010), p.r[16]);
-                p.r[16] = p.r[4].wrapping_add(0u32);
-                p.w32(p.r[29].wrapping_add(0x00000014), p.r[17]);
-                p.r[17] = 0u32.wrapping_add(0u32);
-                p.w32(p.r[29].wrapping_add(0x00000018), p.r[18]);
-                p.w32(p.r[29].wrapping_add(0x0000001C), p.r[31]);
-                p.r[31] = 0x80115A6C;
-                p.r[18] = p.r[5].wrapping_add(0u32);
-                p.pc = 0x80129AF8;
-                return;
+            0x80126454 => {
+                cyc += 4;
+                p.r[2] = 0x80190000;
+                p.r[2] = 0x80190E54;
+                let j_tgt = p.r[31];
+                p.cycles = cyc; p.pc = j_tgt; return;
             }
-            0x80115A6C => {
-                p.cycles += 4;
+            0x80126464 => {
+                cyc += 9;
+                p.r[2] = p.r32(p.r[28].wrapping_add(0x000001E4));
+                p.r[29] = p.r[29].wrapping_add(0xFFFFFFB0);
+                p.w32(p.r[29].wrapping_add(0x00000044), p.r[19]);
+                p.r[19] = 0x00000000;
+                p.w32(p.r[29].wrapping_add(0x00000048), p.r[31]);
+                p.w32(p.r[29].wrapping_add(0x00000040), p.r[18]);
+                p.w32(p.r[29].wrapping_add(0x0000003C), p.r[17]);
+                let b_taken = (p.r[2] as i32) <= 0;
+                p.w32(p.r[29].wrapping_add(0x00000038), p.r[16]);
+                if b_taken { p.cycles = cyc; p.pc = 0x80127208; return; }
+                cur_pc = 0x80126488;
+            }
+            0x80126488 => {
+                cyc += 1;
+                p.r[2] = p.r[19] << 4;
+                cur_pc = 0x8012648C;
+            }
+            0x8012648C => {
+                cyc += 8;
+                p.r[2] = p.r[2].wrapping_sub(p.r[19]);
+                p.r[2] = p.r[2] << 2;
+                p.r[3] = 0x80190000;
+                p.r[3] = 0x80190E54;
+                p.r[17] = p.r[2].wrapping_add(p.r[3]);
+                p.r[4] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[31] = 0x801264AC;
+                p.r[4] = p.r[4].wrapping_add(0x000000A8);
+                p.cycles = cyc; p.pc = 0x800EF340; return;
+            }
+            0x801264AC => {
+                cyc += 8;
+                p.r[3] = p.r32(p.r[17].wrapping_add(0x00000038));
+                                p.r[3] = p.r32(p.r[3].wrapping_add(0x000000B0));
+                                p.r[3] = p.r[3].wrapping_sub(p.r[2]);
+                p.r[3] = if (p.r[3] as i32) < 201 { 1 } else { 0 };
+                let b_taken = p.r[3] != 0u32;
+                cur_pc = if b_taken { 0x801264EC } else { 0x801264CC };
+            }
+            0x801264CC => {
+                cyc += 8;
+                p.r[4] = p.r16(p.r[17].wrapping_add(0x00000004)) as u32;
+                p.r[5] = p.r16(p.r[17].wrapping_add(0x00000006)) as u32;
+                p.r[6] = 0x00000000;
+                p.r[4] = p.r[4] << 16;
+                p.r[4] = ((p.r[4] as i32) >> 16) as u32;
+                p.r[5] = p.r[5] << 16;
+                p.r[31] = 0x801264EC;
+                p.r[5] = ((p.r[5] as i32) >> 16) as u32;
+                p.cycles = cyc; p.pc = 0x80124384; return;
+            }
+            0x801264EC => {
+                cyc += 6;
+                p.r[2] = p.r16(p.r[17].wrapping_add(0x00000004)) as u32;
+                p.r[3] = 0x00000202;
+                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
+                let b_taken = p.r[2] == p.r[3];
+                cur_pc = if b_taken { 0x8012651C } else { 0x80126504 };
+            }
+            0x80126504 => {
+                cyc += 6;
+                p.r[2] = p.r16(p.r[17].wrapping_add(0x00000004)) as u32;
+                p.r[3] = 0x00000205;
+                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
+                let b_taken = p.r[2] != p.r[3];
+                if b_taken { p.cycles = cyc; p.pc = 0x801269F4; return; }
+                cur_pc = 0x8012651C;
+            }
+            0x8012651C => {
+                cyc += 4;
+                p.r[2] = p.r8(p.r[17].wrapping_add(0x00000002)) as u32;
+                                let b_taken = p.r[2] != 0u32;
+                p.r[2] = 0x00000007;
+                if b_taken { p.cycles = cyc; p.pc = 0x801269F4; return; }
+                cur_pc = 0x8012652C;
+            }
+            0x8012652C => {
+                cyc += 8;
+                p.w32(p.r[29].wrapping_add(0x00000020), 0u32);
+                p.w32(p.r[29].wrapping_add(0x00000024), p.r[2]);
+                p.w32(p.r[29].wrapping_add(0x00000028), 0u32);
+                p.r[4] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[5] = p.r[29].wrapping_add(0x00000020);
+                p.r[6] = p.r[29].wrapping_add(0x00000010);
+                p.r[31] = 0x8012654C;
+                p.r[4] = p.r[4].wrapping_add(0x00000080);
+                p.cycles = cyc; p.pc = 0x80154118; return;
+            }
+            0x8012654C => {
+                cyc += 27;
+                p.r[4] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[3] = p.r32(p.r[29].wrapping_add(0x00000010));
+                p.r[2] = p.r32(p.r[4].wrapping_add(0x000000A8));
+                                p.r[2] = p.r[2].wrapping_add(p.r[3]);
+                p.w32(p.r[4].wrapping_add(0x000000A8), p.r[2]);
+                p.r[4] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[3] = p.r32(p.r[29].wrapping_add(0x00000014));
+                p.r[2] = p.r32(p.r[4].wrapping_add(0x000000AC));
+                                p.r[2] = p.r[2].wrapping_add(p.r[3]);
+                p.w32(p.r[4].wrapping_add(0x000000AC), p.r[2]);
+                p.r[4] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[3] = p.r32(p.r[29].wrapping_add(0x00000018));
+                p.r[2] = p.r32(p.r[4].wrapping_add(0x000000B0));
+                                p.r[2] = p.r[2].wrapping_add(p.r[3]);
+                p.w32(p.r[4].wrapping_add(0x000000B0), p.r[2]);
+                p.r[2] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[5] = p.r32(p.r[17].wrapping_add(0x0000000C));
+                p.r[4] = p.r32(p.r[2].wrapping_add(0x000000A8));
+                p.r[3] = p.r32(p.r[17].wrapping_add(0x00000010));
+                p.r[2] = p.r32(p.r[2].wrapping_add(0x000000AC));
+                                p.r[3] = p.r[3].wrapping_sub(p.r[2]);
+                let b_taken = p.r[3] != 0u32;
+                p.r[4] = p.r[5].wrapping_sub(p.r[4]);
+                cur_pc = if b_taken { 0x801265BC } else { 0x801265B8 };
+            }
+            0x801265B8 => {
+                cyc += 1;
+                p.r[3] = 0x00000001;
+                cur_pc = 0x801265BC;
+            }
+            0x801265BC => {
+                cyc += 2;
+                p.r[31] = 0x801265C4;
+                p.r[5] = p.r[3];
+                p.cycles = cyc; p.pc = 0x80140E04; return;
+            }
+            _ => { p.cycles = cyc; p.pc = cur_pc; if !ran { p.on_uncompiled(); } return; }
+        }
+        ran = true;
+    }
+}
+
+pub fn f_801265c4(p: &mut Psx) {
+    let mut cur_pc = p.pc;
+    let mut cyc = p.cycles;
+    let mut ran = false;
+    loop {
+        match cur_pc {
+            0x801265C4 => {
+                cyc += 8;
+                p.r[3] = p.r32(p.r[17].wrapping_add(0x00000038));
+                                p.w16(p.r[3].wrapping_add(0x000000A4), p.r[2] as u16);
+                p.r[4] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[5] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[4] = p.r[4].wrapping_add(0x000000A0);
+                p.r[31] = 0x801265E4;
+                p.r[5] = p.r[5].wrapping_add(0x00000080);
+                p.cycles = cyc; p.pc = 0x801409D4; return;
+            }
+            0x801265E4 => {
+                cyc += 8;
+                p.r[4] = p.r32(p.r[17].wrapping_add(0x00000038));
+                                p.r[2] = p.r32(p.r[4].wrapping_add(0x000000A8));
+                p.r[3] = p.r32(p.r[17].wrapping_add(0x0000000C));
+                                p.r[2] = p.r[2].wrapping_sub(p.r[3]);
+                let b_taken = (p.r[2] as i32) >= 0;
+                cur_pc = if b_taken { 0x80126608 } else { 0x80126604 };
+            }
+            0x80126604 => {
+                cyc += 1;
+                p.r[2] = 0u32.wrapping_sub(p.r[2]);
+                cur_pc = 0x80126608;
+            }
+            0x80126608 => {
+                cyc += 3;
+                p.r[2] = if (p.r[2] as i32) < 80 { 1 } else { 0 };
+                let b_taken = p.r[2] == 0u32;
+                if b_taken { p.cycles = cyc; p.pc = 0x801269F4; return; }
+                cur_pc = 0x80126614;
+            }
+            0x80126614 => {
+                cyc += 6;
+                p.r[2] = p.r32(p.r[4].wrapping_add(0x000000AC));
+                p.r[3] = p.r32(p.r[17].wrapping_add(0x00000010));
+                                p.r[2] = p.r[2].wrapping_sub(p.r[3]);
+                let b_taken = (p.r[2] as i32) >= 0;
+                cur_pc = if b_taken { 0x80126630 } else { 0x8012662C };
+            }
+            0x8012662C => {
+                cyc += 1;
+                p.r[2] = 0u32.wrapping_sub(p.r[2]);
+                cur_pc = 0x80126630;
+            }
+            0x80126630 => {
+                cyc += 3;
+                p.r[2] = if (p.r[2] as i32) < 80 { 1 } else { 0 };
+                let b_taken = p.r[2] == 0u32;
+                if b_taken { p.cycles = cyc; p.pc = 0x801269F4; return; }
+                cur_pc = 0x8012663C;
+            }
+            0x8012663C => {
+                cyc += 6;
+                p.r[2] = p.r8(p.r[17].wrapping_add(0x00000001)) as u32;
+                                p.r[2] = p.r[2] ^ 0x1;
+                p.w8(p.r[17].wrapping_add(0x00000001), p.r[2] as u8);
+                p.r[31] = 0x80126654;
+                p.cycles = cyc; p.pc = 0x80129AF8; return;
+            }
+            0x80126654 => {
+                cyc += 4;
                 p.r[3] = p.r[2].wrapping_add(0xFFFFFFFF);
                 p.r[2] = if p.r[3] < 0x00000008 { 1 } else { 0 };
                 let b_taken = p.r[2] == 0u32;
                 p.r[2] = p.r[3] << 2;
-                p.pc = if b_taken { 0x80115BD8 } else { 0x80115A7C };
-                if b_taken { return; }
+                if b_taken { p.cycles = cyc; p.pc = 0x80127208; return; }
+                cur_pc = 0x80126664;
             }
-            0x80115A7C => {
-                p.cycles += 6;
+            0x80126664 => {
+                cyc += 6;
                 p.r[1] = 0x800D0000;
                 p.r[1] = p.r[1].wrapping_add(p.r[2]);
-                p.r[2] = p.r32(p.r[1].wrapping_add(0xFFFFF250));
+                p.r[2] = p.r32(p.r[1].wrapping_add(0xFFFFF5F8));
                                 let j_tgt = p.r[2];
-                p.pc = j_tgt;
-                return;
+                p.cycles = cyc; p.pc = j_tgt; return;
             }
-            0x80115A94 => {
-                p.cycles += 7;
-                p.r[17] = 0u32 | 0x1;
-                p.r[2] = 0u32 | 0x4A;
-                p.w32(p.r[16].wrapping_add(0x000005D0), p.r[2]);
-                p.r[2] = 0u32 | 0x35;
-                p.w16(p.r[16].wrapping_add(0x0000053C), p.r[2] as u16);
-                p.r[2] = p.r[17] & 0xFF;
-                p.pc = 0x80115BDC;
-                return;
+            0x8012667C => {
+                cyc += 48;
+                p.r[2] = p.r8(p.r[17].wrapping_add(0x00000001)) as u32;
+                p.r[4] = p.r8(p.r[17]) as u32;
+                p.r[2] = p.r[2] << 24;
+                p.r[2] = ((p.r[2] as i32) >> 24) as u32;
+                p.r[3] = p.r[2] << 1;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[3] = p.r[3] << 2;
+                p.r[4] = p.r[4] << 24;
+                p.r[4] = ((p.r[4] as i32) >> 24) as u32;
+                p.r[2] = p.r[4] << 1;
+                p.r[2] = p.r[2].wrapping_add(p.r[4]);
+                p.r[2] = p.r[2] << 3;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.r[2] = p.r32(p.r[1].wrapping_add(0x00003DB8));
+                                p.w32(p.r[17].wrapping_add(0x0000000C), p.r[2]);
+                p.r[2] = p.r8(p.r[17].wrapping_add(0x00000001)) as u32;
+                p.r[4] = p.r8(p.r[17]) as u32;
+                p.r[2] = p.r[2] << 24;
+                p.r[2] = ((p.r[2] as i32) >> 24) as u32;
+                p.r[3] = p.r[2] << 1;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[3] = p.r[3] << 2;
+                p.r[4] = p.r[4] << 24;
+                p.r[4] = ((p.r[4] as i32) >> 24) as u32;
+                p.r[2] = p.r[4] << 1;
+                p.r[2] = p.r[2].wrapping_add(p.r[4]);
+                p.r[2] = p.r[2] << 3;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.r[2] = p.r32(p.r[1].wrapping_add(0x00003DBC));
+                                p.w32(p.r[17].wrapping_add(0x00000010), p.r[2]);
+                p.r[2] = p.r8(p.r[17].wrapping_add(0x00000001)) as u32;
+                p.r[4] = p.r8(p.r[17]) as u32;
+                p.r[2] = p.r[2] << 24;
+                p.r[2] = ((p.r[2] as i32) >> 24) as u32;
+                p.r[3] = p.r[2] << 1;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[3] = p.r[3] << 2;
+                p.r[4] = p.r[4] << 24;
+                p.r[4] = ((p.r[4] as i32) >> 24) as u32;
+                p.r[2] = p.r[4] << 1;
+                p.r[2] = p.r[2].wrapping_add(p.r[4]);
+                p.r[2] = p.r[2] << 3;
+                cur_pc = 0x8012673C;
             }
-            0x80115AB0 => {
-                p.cycles += 3;
-                p.r[2] = p.r[18] << 16;
-                let b_taken = p.r[2] != 0u32;
-                p.pc = if b_taken { 0x80115ACC } else { 0x80115ABC };
+            0x8012673C => {
+                cyc += 6;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.r[2] = p.r32(p.r[1].wrapping_add(0x00003DC0));
+                p.cycles = cyc; p.pc = 0x801269D4; return;
             }
-            0x80115ABC => {
-                p.cycles += 4;
-                p.r[2] = 0u32 | 0x43;
-                p.w32(p.r[16].wrapping_add(0x000005D0), p.r[2]);
-                p.r[2] = 0u32 | 0x45;
-                p.pc = 0x80115BD0;
-                return;
+            0x80126754 => {
+                cyc += 48;
+                p.r[2] = p.r8(p.r[17].wrapping_add(0x00000001)) as u32;
+                p.r[4] = p.r8(p.r[17]) as u32;
+                p.r[2] = p.r[2] << 24;
+                p.r[2] = ((p.r[2] as i32) >> 24) as u32;
+                p.r[3] = p.r[2] << 1;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[3] = p.r[3] << 2;
+                p.r[4] = p.r[4] << 24;
+                p.r[4] = ((p.r[4] as i32) >> 24) as u32;
+                p.r[2] = p.r[4] << 1;
+                p.r[2] = p.r[2].wrapping_add(p.r[4]);
+                p.r[2] = p.r[2] << 3;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.r[2] = p.r32(p.r[1].wrapping_add(0x00003E48));
+                                p.w32(p.r[17].wrapping_add(0x0000000C), p.r[2]);
+                p.r[2] = p.r8(p.r[17].wrapping_add(0x00000001)) as u32;
+                p.r[4] = p.r8(p.r[17]) as u32;
+                p.r[2] = p.r[2] << 24;
+                p.r[2] = ((p.r[2] as i32) >> 24) as u32;
+                p.r[3] = p.r[2] << 1;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[3] = p.r[3] << 2;
+                p.r[4] = p.r[4] << 24;
+                p.r[4] = ((p.r[4] as i32) >> 24) as u32;
+                p.r[2] = p.r[4] << 1;
+                p.r[2] = p.r[2].wrapping_add(p.r[4]);
+                p.r[2] = p.r[2] << 3;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.r[2] = p.r32(p.r[1].wrapping_add(0x00003E4C));
+                                p.w32(p.r[17].wrapping_add(0x00000010), p.r[2]);
+                p.r[2] = p.r8(p.r[17].wrapping_add(0x00000001)) as u32;
+                p.r[4] = p.r8(p.r[17]) as u32;
+                p.r[2] = p.r[2] << 24;
+                p.r[2] = ((p.r[2] as i32) >> 24) as u32;
+                p.r[3] = p.r[2] << 1;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[3] = p.r[3] << 2;
+                p.r[4] = p.r[4] << 24;
+                p.r[4] = ((p.r[4] as i32) >> 24) as u32;
+                p.r[2] = p.r[4] << 1;
+                p.r[2] = p.r[2].wrapping_add(p.r[4]);
+                p.r[2] = p.r[2] << 3;
+                cur_pc = 0x80126814;
             }
-            0x80115ACC => {
-                p.cycles += 4;
-                p.r[2] = 0u32 | 0x34;
-                p.w32(p.r[16].wrapping_add(0x000005D0), p.r[2]);
-                p.r[2] = 0u32 | 0x33;
-                p.pc = 0x80115BD0;
-                return;
+            0x80126814 => {
+                cyc += 6;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.r[2] = p.r32(p.r[1].wrapping_add(0x00003E50));
+                p.cycles = cyc; p.pc = 0x801269D4; return;
             }
-            0x80115ADC => {
-                p.cycles += 3;
-                p.r[2] = p.r[18] << 16;
-                let b_taken = p.r[2] != 0u32;
-                p.pc = if b_taken { 0x80115AF8 } else { 0x80115AE8 };
-            }
-            0x80115AE8 => {
-                p.cycles += 4;
-                p.r[2] = 0u32 | 0x52;
-                p.w32(p.r[16].wrapping_add(0x000005D0), p.r[2]);
-                p.r[2] = 0u32 | 0x37;
-                p.pc = 0x80115BD0;
-                return;
-            }
-            0x80115AF8 => {
-                p.cycles += 4;
-                p.r[2] = 0u32 | 0x3D;
-                p.w32(p.r[16].wrapping_add(0x000005D0), p.r[2]);
-                p.r[2] = 0u32 | 0x3B;
-                p.pc = 0x80115BD0;
-                return;
-            }
-            0x80115B08 => {
-                p.cycles += 3;
-                p.r[2] = p.r[18] << 16;
-                let b_taken = p.r[2] != 0u32;
-                p.pc = if b_taken { 0x80115B24 } else { 0x80115B14 };
-            }
-            0x80115B14 => {
-                p.cycles += 4;
-                p.r[2] = 0u32 | 0x56;
-                p.w32(p.r[16].wrapping_add(0x000005D0), p.r[2]);
-                p.r[2] = 0u32 | 0x31;
-                p.pc = 0x80115BD0;
-                return;
-            }
-            0x80115B24 => {
-                p.cycles += 4;
-                p.r[2] = 0u32 | 0x57;
-                p.w32(p.r[16].wrapping_add(0x000005D0), p.r[2]);
-                p.r[2] = 0u32 | 0x58;
-                p.pc = 0x80115BD0;
-                return;
-            }
-            0x80115B34 => {
-                p.cycles += 3;
-                p.r[2] = p.r[18] << 16;
-                let b_taken = p.r[2] != 0u32;
-                p.r[2] = 0u32 | 0x3B;
-                p.pc = if b_taken { 0x80115B50 } else { 0x80115B40 };
-            }
-            0x80115B40 => {
-                p.cycles += 4;
-                p.r[2] = 0u32 | 0x2;
-                p.w32(p.r[16].wrapping_add(0x000005D0), 0u32);
-                p.pc = 0x80115BD0;
-                return;
-            }
-            0x80115B50 => {
-                p.cycles += 3;
-                p.w32(p.r[16].wrapping_add(0x000005D0), p.r[2]);
-                p.r[2] = 0u32 | 0x3C;
-                p.pc = 0x80115BD0;
-                return;
-            }
-            _ => { if !ran { p.on_uncompiled(); } return; }
+            _ => { p.cycles = cyc; p.pc = cur_pc; if !ran { p.on_uncompiled(); } return; }
         }
         ran = true;
     }
 }
 
-pub fn f_80115b5c(p: &mut Psx) {
+pub fn f_8012682c(p: &mut Psx) {
+    let mut cur_pc = p.pc;
+    let mut cyc = p.cycles;
     let mut ran = false;
     loop {
-        match p.pc {
-            0x80115B5C => {
-                p.cycles += 4;
-                p.r[2] = p.r[18] << 16;
-                p.r[3] = ((p.r[2] as i32) >> 16) as u32;
-                let b_taken = p.r[3] != 0u32;
-                p.r[2] = 0u32 | 0x4F;
-                p.pc = if b_taken { 0x80115B78 } else { 0x80115B6C };
+        match cur_pc {
+            0x8012682C => {
+                cyc += 48;
+                p.r[2] = p.r8(p.r[17].wrapping_add(0x00000001)) as u32;
+                p.r[4] = p.r8(p.r[17]) as u32;
+                p.r[2] = p.r[2] << 24;
+                p.r[2] = ((p.r[2] as i32) >> 24) as u32;
+                p.r[3] = p.r[2] << 1;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[3] = p.r[3] << 2;
+                p.r[4] = p.r[4] << 24;
+                p.r[4] = ((p.r[4] as i32) >> 24) as u32;
+                p.r[2] = p.r[4] << 1;
+                p.r[2] = p.r[2].wrapping_add(p.r[4]);
+                p.r[2] = p.r[2] << 3;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.r[2] = p.r32(p.r[1].wrapping_add(0x00003ECC));
+                                p.w32(p.r[17].wrapping_add(0x0000000C), p.r[2]);
+                p.r[2] = p.r8(p.r[17].wrapping_add(0x00000001)) as u32;
+                p.r[4] = p.r8(p.r[17]) as u32;
+                p.r[2] = p.r[2] << 24;
+                p.r[2] = ((p.r[2] as i32) >> 24) as u32;
+                p.r[3] = p.r[2] << 1;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[3] = p.r[3] << 2;
+                p.r[4] = p.r[4] << 24;
+                p.r[4] = ((p.r[4] as i32) >> 24) as u32;
+                p.r[2] = p.r[4] << 1;
+                p.r[2] = p.r[2].wrapping_add(p.r[4]);
+                p.r[2] = p.r[2] << 3;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.r[2] = p.r32(p.r[1].wrapping_add(0x00003ED0));
+                                p.w32(p.r[17].wrapping_add(0x00000010), p.r[2]);
+                p.r[2] = p.r8(p.r[17].wrapping_add(0x00000001)) as u32;
+                p.r[4] = p.r8(p.r[17]) as u32;
+                p.r[2] = p.r[2] << 24;
+                p.r[2] = ((p.r[2] as i32) >> 24) as u32;
+                p.r[3] = p.r[2] << 1;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[3] = p.r[3] << 2;
+                p.r[4] = p.r[4] << 24;
+                p.r[4] = ((p.r[4] as i32) >> 24) as u32;
+                p.r[2] = p.r[4] << 1;
+                p.r[2] = p.r[2].wrapping_add(p.r[4]);
+                p.r[2] = p.r[2] << 3;
+                cur_pc = 0x801268EC;
             }
-            0x80115B6C => {
-                p.cycles += 3;
-                p.w32(p.r[16].wrapping_add(0x000005D0), p.r[2]);
-                p.r[2] = 0u32 | 0x51;
-                p.pc = 0x80115BD0;
+            0x801268EC => {
+                cyc += 6;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.r[2] = p.r32(p.r[1].wrapping_add(0x00003ED4));
+                cur_pc = 0x801269D4;
             }
-            0x80115B78 => {
-                p.cycles += 3;
-                p.r[2] = 0u32 | 0x1;
-                let b_taken = p.r[3] != p.r[2];
-                p.r[2] = 0u32 | 0x2;
-                p.pc = if b_taken { 0x80115B94 } else { 0x80115B84 };
+            0x80126904 => {
+                cyc += 48;
+                p.r[2] = p.r8(p.r[17].wrapping_add(0x00000001)) as u32;
+                p.r[4] = p.r8(p.r[17]) as u32;
+                p.r[2] = p.r[2] << 24;
+                p.r[2] = ((p.r[2] as i32) >> 24) as u32;
+                p.r[3] = p.r[2] << 1;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[3] = p.r[3] << 2;
+                p.r[4] = p.r[4] << 24;
+                p.r[4] = ((p.r[4] as i32) >> 24) as u32;
+                p.r[2] = p.r[4] << 1;
+                p.r[2] = p.r[2].wrapping_add(p.r[4]);
+                p.r[2] = p.r[2] << 3;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.r[2] = p.r32(p.r[1].wrapping_add(0x00003F8C));
+                                p.w32(p.r[17].wrapping_add(0x0000000C), p.r[2]);
+                p.r[2] = p.r8(p.r[17].wrapping_add(0x00000001)) as u32;
+                p.r[4] = p.r8(p.r[17]) as u32;
+                p.r[2] = p.r[2] << 24;
+                p.r[2] = ((p.r[2] as i32) >> 24) as u32;
+                p.r[3] = p.r[2] << 1;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[3] = p.r[3] << 2;
+                p.r[4] = p.r[4] << 24;
+                p.r[4] = ((p.r[4] as i32) >> 24) as u32;
+                p.r[2] = p.r[4] << 1;
+                p.r[2] = p.r[2].wrapping_add(p.r[4]);
+                p.r[2] = p.r[2] << 3;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.r[2] = p.r32(p.r[1].wrapping_add(0x00003F90));
+                                p.w32(p.r[17].wrapping_add(0x00000010), p.r[2]);
+                p.r[2] = p.r8(p.r[17].wrapping_add(0x00000001)) as u32;
+                p.r[4] = p.r8(p.r[17]) as u32;
+                p.r[2] = p.r[2] << 24;
+                p.r[2] = ((p.r[2] as i32) >> 24) as u32;
+                p.r[3] = p.r[2] << 1;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[3] = p.r[3] << 2;
+                p.r[4] = p.r[4] << 24;
+                p.r[4] = ((p.r[4] as i32) >> 24) as u32;
+                p.r[2] = p.r[4] << 1;
+                p.r[2] = p.r[2].wrapping_add(p.r[4]);
+                p.r[2] = p.r[2] << 3;
+                cur_pc = 0x801269C4;
             }
-            0x80115B84 => {
-                p.cycles += 4;
-                p.r[2] = 0u32 | 0xB;
-                p.w32(p.r[16].wrapping_add(0x000005D0), 0u32);
-                p.pc = 0x80115BD0;
+            0x801269C4 => {
+                cyc += 4;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.r[1] = 0x80160000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.r[2] = p.r32(p.r[1].wrapping_add(0x00003F94));
+                cur_pc = 0x801269D4;
             }
-            0x80115B94 => {
-                p.cycles += 2;
-                let b_taken = p.r[3] != p.r[2];
-                p.r[17] = 0u32 | 0x1;
-                p.pc = if b_taken { 0x80115BD8 } else { 0x80115B9C };
+            0x801269D4 => {
+                cyc += 2;
+                                p.w32(p.r[17].wrapping_add(0x00000014), p.r[2]);
+                cur_pc = 0x801269DC;
             }
-            0x80115B9C => {
-                p.cycles += 4;
-                p.r[2] = 0u32 | 0x42;
-                p.w32(p.r[16].wrapping_add(0x000005D0), p.r[2]);
-                p.r[2] = 0u32 | 0x86;
-                p.pc = 0x80115BD0;
+            0x801269DC => {
+                cyc += 6;
+                p.r[3] = p.r32(p.r[17].wrapping_add(0x00000038));
+                                p.r[2] = p.r16(p.r[3].wrapping_add(0x000000A4)) as u32;
+                                p.r[2] = p.r[2].wrapping_add(0x00000800);
+                p.w16(p.r[3].wrapping_add(0x000000A4), p.r[2] as u16);
+                cur_pc = 0x801269F4;
             }
-            0x80115BAC => {
-                p.cycles += 3;
-                p.r[2] = p.r[18] << 16;
-                let b_taken = p.r[2] != 0u32;
-                p.r[2] = 0u32 | 0x2E;
-                p.pc = if b_taken { 0x80115BC4 } else { 0x80115BB8 };
+            0x801269F4 => {
+                cyc += 4;
+                p.r[2] = p.r8(p.r[17].wrapping_add(0x00000002)) as u32;
+                                let b_taken = p.r[2] != 0u32;
+                p.r[18] = 0x00000000;
+                if b_taken { p.cycles = cyc; p.pc = 0x80127060; return; }
+                cur_pc = 0x80126A04;
             }
-            0x80115BB8 => {
-                p.cycles += 3;
-                p.w32(p.r[16].wrapping_add(0x000005D0), p.r[2]);
-                p.r[2] = 0u32 | 0x9;
-                p.pc = 0x80115BD0;
+            0x80126A04 => {
+                cyc += 2;
+                p.r[31] = 0x80126A0C;
+                p.cycles = cyc; p.pc = 0x8011CEDC; return;
             }
-            0x80115BC4 => {
-                p.cycles += 3;
-                p.r[2] = 0u32 | 0x2F;
-                p.w32(p.r[16].wrapping_add(0x000005D0), p.r[2]);
-                p.r[2] = 0u32 | 0x26;
-                p.pc = 0x80115BD0;
-            }
-            0x80115BD0 => {
-                p.cycles += 2;
-                p.w16(p.r[16].wrapping_add(0x0000053C), p.r[2] as u16);
-                p.r[17] = 0u32 | 0x1;
-                p.pc = 0x80115BD8;
-            }
-            0x80115BD8 => {
-                p.cycles += 1;
-                p.r[2] = p.r[17] & 0xFF;
-                p.pc = 0x80115BDC;
-            }
-            0x80115BDC => {
-                p.cycles += 2;
+            0x80126A0C => {
+                cyc += 3;
+                p.r[2] = if (p.r[18] as i32) < (p.r[2] as i32) { 1 } else { 0 };
                 let b_taken = p.r[2] == 0u32;
-                p.pc = if b_taken { 0x80115BEC } else { 0x80115BE4 };
+                p.r[4] = p.r[18];
+                if b_taken { p.cycles = cyc; p.pc = 0x80126DB4; return; }
+                cur_pc = 0x80126A18;
             }
-            0x80115BE4 => {
-                p.cycles += 2;
-                p.r[31] = 0x80115BEC;
-                p.r[4] = p.r[16].wrapping_add(0u32);
-                p.pc = 0x800F6518;
-                return;
+            0x80126A18 => {
+                cyc += 2;
+                p.r[31] = 0x80126A20;
+                p.r[5] = p.r[29].wrapping_add(0x00000010);
+                p.cycles = cyc; p.pc = 0x8011CA40; return;
             }
-            0x80115BEC => {
-                p.cycles += 7;
-                p.r[31] = p.r32(p.r[29].wrapping_add(0x0000001C));
-                p.r[18] = p.r32(p.r[29].wrapping_add(0x00000018));
-                p.r[17] = p.r32(p.r[29].wrapping_add(0x00000014));
-                p.r[16] = p.r32(p.r[29].wrapping_add(0x00000010));
-                p.r[29] = p.r[29].wrapping_add(0x00000020);
-                let j_tgt = p.r[31];
-                p.pc = j_tgt;
-                return;
+            0x80126A20 => {
+                cyc += 10;
+                p.r[7] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[4] = p.r32(p.r[29].wrapping_add(0x00000010));
+                p.r[2] = p.r32(p.r[7].wrapping_add(0x000000A8));
+                p.r[3] = p.r32(p.r[29].wrapping_add(0x00000014));
+                p.r[5] = p.r32(p.r[7].wrapping_add(0x000000AC));
+                p.r[4] = p.r[4].wrapping_sub(p.r[2]);
+                p.r[2] = p.r32(p.r[29].wrapping_add(0x00000018));
+                p.r[6] = p.r32(p.r[7].wrapping_add(0x000000B0));
+                let b_taken = (p.r[4] as i32) >= 0;
+                cur_pc = if b_taken { 0x80126A4C } else { 0x80126A48 };
             }
-            0x80115C08 => {
-                p.cycles += 9;
-                p.r[29] = p.r[29].wrapping_add(0xFFFFFFE0);
-                p.w32(p.r[29].wrapping_add(0x00000018), p.r[18]);
-                p.r[18] = p.r[4].wrapping_add(0u32);
-                p.w32(p.r[29].wrapping_add(0x00000014), p.r[17]);
-                p.r[17] = 0u32.wrapping_add(0u32);
-                p.w32(p.r[29].wrapping_add(0x00000010), p.r[16]);
-                p.r[16] = 0x80180000;
-                p.r[16] = p.r[16].wrapping_add(0x00007958);
-                p.w32(p.r[29].wrapping_add(0x0000001C), p.r[31]);
-                p.pc = 0x80115C2C;
+            0x80126A48 => {
+                cyc += 1;
+                p.r[4] = 0u32.wrapping_sub(p.r[4]);
+                cur_pc = 0x80126A4C;
             }
-            0x80115C2C => {
-                p.cycles += 2;
-                p.r[31] = 0x80115C34;
-                p.pc = 0x8014952C;
-                return;
+            0x80126A4C => {
+                cyc += 3;
+                p.r[3] = p.r[3].wrapping_sub(p.r[5]);
+                let b_taken = (p.r[3] as i32) >= 0;
+                cur_pc = if b_taken { 0x80126A5C } else { 0x80126A58 };
             }
-            0x80115C34 => {
-                p.cycles += 3;
-                p.r[4] = p.r[2].wrapping_add(0u32);
-                p.r[31] = 0x80115C40;
-                p.w32(p.r[16].wrapping_add(0x00000000), p.r[2]);
-                p.pc = 0x80149444;
-                return;
+            0x80126A58 => {
+                cyc += 1;
+                p.r[3] = 0u32.wrapping_sub(p.r[3]);
+                cur_pc = 0x80126A5C;
             }
-            0x80115C40 => {
-                p.cycles += 10;
-                p.r[2] = p.r32(p.r[16].wrapping_add(0x00000000));
-                                p.w32(p.r[2].wrapping_add(0x0000011C), p.r[18]);
-                p.r[2] = p.r32(p.r[16].wrapping_add(0x00000000));
-                p.r[17] = p.r[17].wrapping_add(0x00000001);
-                p.r[16] = p.r[16].wrapping_add(0x00000028);
-                p.w32(p.r[2].wrapping_add(0x00000008), 0u32);
-                p.r[2] = if (p.r[17] as i32) < 3 { 1 } else { 0 };
-                let b_taken = p.r[2] != 0u32;
-                p.pc = if b_taken { 0x80115C2C } else { 0x80115C68 };
-                if p.cycles >= p.next_event { return; }
+            0x80126A5C => {
+                cyc += 3;
+                p.r[2] = p.r[2].wrapping_sub(p.r[6]);
+                let b_taken = (p.r[2] as i32) >= 0;
+                cur_pc = if b_taken { 0x80126A6C } else { 0x80126A68 };
             }
-            0x80115C68 => {
-                p.cycles += 7;
-                p.r[31] = p.r32(p.r[29].wrapping_add(0x0000001C));
-                p.r[18] = p.r32(p.r[29].wrapping_add(0x00000018));
-                p.r[17] = p.r32(p.r[29].wrapping_add(0x00000014));
-                p.r[16] = p.r32(p.r[29].wrapping_add(0x00000010));
-                p.r[29] = p.r[29].wrapping_add(0x00000020);
-                let j_tgt = p.r[31];
-                p.pc = j_tgt;
-                return;
+            0x80126A68 => {
+                cyc += 1;
+                p.r[2] = 0u32.wrapping_sub(p.r[2]);
+                cur_pc = 0x80126A6C;
             }
-            0x80115C84 => {
-                p.cycles += 21;
-                p.r[29] = p.r[29].wrapping_add(0xFFFFFFE0);
-                p.r[5] = 0u32.wrapping_add(0u32);
-                p.r[6] = 0u32 | 0x1;
-                p.r[4] = 0u32.wrapping_add(0xFFFFFFFF);
-                p.r[3] = 0x80180000;
-                p.r[3] = p.r[3].wrapping_add(0x00007448);
-                p.r[2] = 0u32.wrapping_add(0xFFFFFD30);
-                p.w32(p.r[29].wrapping_add(0x0000001C), p.r[23]);
-                p.w32(p.r[29].wrapping_add(0x00000018), p.r[22]);
-                p.w32(p.r[29].wrapping_add(0x00000014), p.r[21]);
-                p.w32(p.r[29].wrapping_add(0x00000010), p.r[20]);
-                p.w32(p.r[29].wrapping_add(0x0000000C), p.r[19]);
-                p.w32(p.r[29].wrapping_add(0x00000008), p.r[18]);
-                p.w32(p.r[29].wrapping_add(0x00000004), p.r[17]);
-                p.w32(p.r[29].wrapping_add(0x00000000), p.r[16]);
-                p.w32(p.r[28].wrapping_add(0x0000058C), 0u32);
-                p.w32(p.r[28].wrapping_add(0x00000590), 0u32);
-                p.w32(p.r[28].wrapping_add(0x00000594), p.r[2]);
-                p.w32(p.r[28].wrapping_add(0x00000598), 0u32);
-                p.w32(p.r[28].wrapping_add(0x0000059C), 0u32);
-                p.w8(p.r[28].wrapping_add(0x00000584), 0u32 as u8);
-                p.pc = 0x80115CD8;
-                return;
+            0x80126A6C => {
+                cyc += 3;
+                p.r[3] = if (p.r[3] as i32) < (p.r[2] as i32) { 1 } else { 0 };
+                let b_taken = p.r[3] == 0u32;
+                cur_pc = if b_taken { 0x80126AA8 } else { 0x80126A78 };
             }
-            _ => { if !ran { p.on_uncompiled(); } return; }
+            0x80126A78 => {
+                cyc += 6;
+                p.r[2] = p.r32(p.r[29].wrapping_add(0x00000018));
+                p.r[3] = p.r32(p.r[7].wrapping_add(0x000000B0));
+                                p.r[2] = p.r[2].wrapping_sub(p.r[3]);
+                let b_taken = (p.r[2] as i32) >= 0;
+                cur_pc = if b_taken { 0x80126A94 } else { 0x80126A90 };
+            }
+            0x80126A90 => {
+                cyc += 1;
+                p.r[2] = 0u32.wrapping_sub(p.r[2]);
+                cur_pc = 0x80126A94;
+            }
+            0x80126A94 => {
+                cyc += 3;
+                p.r[2] = if (p.r[4] as i32) < (p.r[2] as i32) { 1 } else { 0 };
+                let b_taken = p.r[2] == 0u32;
+                if b_taken { p.cycles = cyc; p.pc = 0x80126B54; return; }
+                cur_pc = 0x80126AA0;
+            }
+            0x80126AA0 => {
+                cyc += 2;
+                p.cycles = cyc; p.pc = 0x80126AD0; return;
+            }
+            0x80126AA8 => {
+                cyc += 6;
+                p.r[2] = p.r32(p.r[29].wrapping_add(0x00000014));
+                p.r[3] = p.r32(p.r[7].wrapping_add(0x000000AC));
+                                p.r[2] = p.r[2].wrapping_sub(p.r[3]);
+                let b_taken = (p.r[2] as i32) >= 0;
+                cur_pc = if b_taken { 0x80126AC4 } else { 0x80126AC0 };
+            }
+            0x80126AC0 => {
+                cyc += 1;
+                p.r[2] = 0u32.wrapping_sub(p.r[2]);
+                cur_pc = 0x80126AC4;
+            }
+            0x80126AC4 => {
+                cyc += 3;
+                p.r[2] = if (p.r[4] as i32) < (p.r[2] as i32) { 1 } else { 0 };
+                let b_taken = p.r[2] == 0u32;
+                p.cycles = cyc; p.pc = if b_taken { 0x80126B54 } else { 0x80126AD0 }; return;
+            }
+            _ => { p.cycles = cyc; p.pc = cur_pc; if !ran { p.on_uncompiled(); } return; }
         }
         ran = true;
     }
 }
 
-pub fn f_80115cd8(p: &mut Psx) {
+pub fn f_80126ad0(p: &mut Psx) {
+    let mut cur_pc = p.pc;
+    let mut cyc = p.cycles;
     let mut ran = false;
     loop {
-        match p.pc {
-            0x80115CD8 => {
-                p.cycles += 18;
-                p.w8(p.r[3].wrapping_add(0x00000018), 0u32 as u8);
-                p.w8(p.r[3].wrapping_add(0x0000001A), 0u32 as u8);
-                p.w8(p.r[3].wrapping_add(0x00000019), 0u32 as u8);
-                p.w32(p.r[3].wrapping_add(0x00000004), 0u32);
-                p.w32(p.r[3].wrapping_add(0x00000008), 0u32);
-                p.w32(p.r[3].wrapping_add(0x00000010), p.r[6]);
-                p.w32(p.r[3].wrapping_add(0x0000000C), 0u32);
-                p.w32(p.r[3].wrapping_add(0x00000000), 0u32);
-                p.w8(p.r[3].wrapping_add(0x0000001C), p.r[4] as u8);
-                p.w8(p.r[3].wrapping_add(0x0000001D), p.r[4] as u8);
-                p.w8(p.r[3].wrapping_add(0x0000001E), p.r[4] as u8);
-                p.w8(p.r[3].wrapping_add(0x0000001F), p.r[4] as u8);
-                p.w8(p.r[3].wrapping_add(0x00000020), p.r[4] as u8);
-                p.w8(p.r[3].wrapping_add(0x00000021), p.r[4] as u8);
-                p.r[5] = p.r[5].wrapping_add(0x00000001);
-                p.r[2] = if (p.r[5] as i32) < 35 { 1 } else { 0 };
+        match cur_pc {
+            0x80126AD0 => {
+                cyc += 8;
+                p.r[6] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[3] = p.r32(p.r[29].wrapping_add(0x00000014));
+                p.r[4] = p.r32(p.r[6].wrapping_add(0x000000AC));
+                p.r[2] = p.r32(p.r[29].wrapping_add(0x00000018));
+                p.r[5] = p.r32(p.r[6].wrapping_add(0x000000B0));
+                p.r[3] = p.r[3].wrapping_sub(p.r[4]);
+                let b_taken = (p.r[3] as i32) >= 0;
+                cur_pc = if b_taken { 0x80126AF4 } else { 0x80126AF0 };
+            }
+            0x80126AF0 => {
+                cyc += 1;
+                p.r[3] = 0u32.wrapping_sub(p.r[3]);
+                cur_pc = 0x80126AF4;
+            }
+            0x80126AF4 => {
+                cyc += 3;
+                p.r[2] = p.r[2].wrapping_sub(p.r[5]);
+                let b_taken = (p.r[2] as i32) >= 0;
+                cur_pc = if b_taken { 0x80126B04 } else { 0x80126B00 };
+            }
+            0x80126B00 => {
+                cyc += 1;
+                p.r[2] = 0u32.wrapping_sub(p.r[2]);
+                cur_pc = 0x80126B04;
+            }
+            0x80126B04 => {
+                cyc += 3;
+                p.r[3] = if (p.r[3] as i32) < (p.r[2] as i32) { 1 } else { 0 };
+                let b_taken = p.r[3] == 0u32;
+                cur_pc = if b_taken { 0x80126B20 } else { 0x80126B10 };
+            }
+            0x80126B10 => {
+                cyc += 4;
+                p.r[2] = p.r32(p.r[29].wrapping_add(0x00000018));
+                p.r[3] = p.r32(p.r[6].wrapping_add(0x000000B0));
+                p.r[2] = p.r[2].wrapping_sub(p.r[3]);
+                cur_pc = 0x80126B30;
+            }
+            0x80126B20 => {
+                cyc += 4;
+                p.r[2] = p.r32(p.r[29].wrapping_add(0x00000014));
+                p.r[3] = p.r32(p.r[6].wrapping_add(0x000000AC));
+                                p.r[2] = p.r[2].wrapping_sub(p.r[3]);
+                cur_pc = 0x80126B30;
+            }
+            0x80126B30 => {
+                cyc += 2;
+                let b_taken = (p.r[2] as i32) >= 0;
+                cur_pc = if b_taken { 0x80126B3C } else { 0x80126B38 };
+            }
+            0x80126B38 => {
+                cyc += 1;
+                p.r[2] = 0u32.wrapping_sub(p.r[2]);
+                cur_pc = 0x80126B3C;
+            }
+            0x80126B3C => {
+                cyc += 4;
+                p.r[2] = ((p.r[2] as i32) >> 3) as u32;
+                p.r[2] = if (p.r[2] as i32) < 10 { 1 } else { 0 };
                 let b_taken = p.r[2] != 0u32;
-                p.r[3] = p.r[3].wrapping_add(0x00000024);
-                p.pc = if b_taken { 0x80115CD8 } else { 0x80115D20 };
-                if p.cycles >= p.next_event { return; }
+                cur_pc = if b_taken { 0x80126B84 } else { 0x80126B4C };
             }
-            0x80115D20 => {
-                p.cycles += 48;
-                p.r[2] = 0u32 | 0x3;
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x00007530), p.r[2]);
-                p.r[2] = 0u32 | 0x2;
-                p.r[3] = 0u32 | 0x1;
-                p.r[12] = 0u32 | 0xB;
-                p.r[15] = 0u32 | 0xA;
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x0000762C), p.r[2]);
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x00007704), p.r[2]);
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x00007770), p.r[2]);
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x00007800), p.r[2]);
-                p.r[2] = 0u32 | 0x28;
-                p.r[5] = 0u32 | 0x2;
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x0000745C), p.r[2]);
-                p.r[2] = 0u32 | 0x2B;
-                p.r[19] = 0u32 | 0xC;
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x00007480), p.r[2]);
-                p.r[2] = 0u32 | 0x2A;
-                p.r[6] = 0u32 | 0x4;
-                p.r[17] = 0u32 | 0x10;
-                p.r[16] = 0u32 | 0x18;
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x000074A4), p.r[2]);
-                p.r[2] = 0u32 | 0x4;
-                p.r[20] = 0u32 | 0x3;
-                p.r[21] = 0u32 | 0x11;
-                p.r[14] = 0u32 | 0x19;
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x000074C8), p.r[2]);
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x000074EC), p.r[2]);
-                p.r[2] = 0u32 | 0x7;
-                p.r[13] = 0u32 | 0x13;
-                p.r[18] = 0u32 | 0x12;
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x00007510), p.r[2]);
-                p.r[2] = 0u32 | 0x12;
-                p.r[4] = 0u32 | 0x15;
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x00007534), p.r[2]);
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x00007558), p.r[2]);
-                p.pc = 0x80115DE0;
-                return;
+            0x80126B4C => {
+                cyc += 2;
+                p.r[18] = p.r[18].wrapping_add(0x00000001);
+                p.cycles = cyc; p.pc = 0x80126A04; return;
             }
-            _ => { if !ran { p.on_uncompiled(); } return; }
-        }
-        ran = true;
-    }
-}
-
-pub fn f_80115de0(p: &mut Psx) {
-    match p.pc {
-            0x80115DE0 => {
-                p.cycles += 296;
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x0000757C), p.r[2]);
-                p.r[2] = 0u32 | 0x24;
-                p.r[8] = 0u32 | 0x9;
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007464), p.r[3] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007465), p.r[12] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007466), p.r[15] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007489), p.r[5] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000748A), p.r[12] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000748B), 0u32 as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000074AE), p.r[19] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000074AF), p.r[12] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000074B0), p.r[3] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000074D2), p.r[6] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000074D3), p.r[17] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000074D4), p.r[16] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000074F9), p.r[20] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000074F8), p.r[17] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007518), p.r[21] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000751D), p.r[14] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000753C), p.r[13] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000753D), p.r[18] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000075A8), p.r[4] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000075A9), p.r[13] as u8);
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x000075A0), p.r[2]);
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x000075C4), p.r[2]);
-                p.r[2] = 0u32 | 0x23;
-                p.r[9] = 0u32 | 0x16;
-                p.r[11] = 0u32 | 0xF;
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x000075E8), p.r[2]);
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x0000760C), p.r[2]);
-                p.r[2] = 0u32 | 0x1E;
-                p.r[10] = 0u32 | 0x1C;
-                p.r[22] = 0u32 | 0xD;
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x00007630), p.r[2]);
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x00007654), p.r[2]);
-                p.r[2] = 0u32 | 0x10;
-                p.r[7] = 0u32 | 0x1E;
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x00007678), p.r[2]);
-                p.r[2] = 0u32 | 0xC;
-                p.r[23] = 0u32 | 0x5;
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000075AA), p.r[13] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000075AD), p.r[15] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000075CC), p.r[12] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000075CD), p.r[4] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000075CE), p.r[8] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000075D1), 0u32 as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000075F0), p.r[5] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000075F1), p.r[19] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000075F2), p.r[4] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000075F3), p.r[15] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000075F4), 0u32 as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000075F5), p.r[3] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007615), p.r[9] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007616), p.r[9] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007617), p.r[4] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007618), p.r[12] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007619), p.r[5] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000763A), p.r[11] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000763B), p.r[9] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007682), p.r[16] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007683), p.r[10] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007684), p.r[9] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007685), p.r[22] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000076A4), p.r[20] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000076A5), p.r[6] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000076A7), p.r[21] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000076A8), p.r[7] as u8);
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x0000769C), p.r[2]);
-                p.r[2] = 0u32 | 0x38;
-                p.r[6] = 0u32 | 0x1D;
-                p.r[3] = 0u32 | 0x6;
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x000076C0), p.r[2]);
-                p.r[2] = 0u32 | 0xB;
-                p.r[5] = 0u32 | 0x1A;
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x000076E4), p.r[2]);
-                p.r[2] = 0u32 | 0x19;
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x00007708), p.r[2]);
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x0000772C), p.r[2]);
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x00007750), p.r[2]);
-                p.r[2] = 0u32 | 0x1B;
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000076A9), p.r[16] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000076C8), p.r[17] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000076CB), p.r[23] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000076CC), p.r[14] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000076CD), p.r[7] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000076EC), p.r[6] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000076ED), p.r[14] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000076F0), p.r[3] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000076F1), p.r[13] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007710), p.r[5] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007711), p.r[6] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007712), p.r[18] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007713), p.r[3] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007714), p.r[8] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007715), p.r[8] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007758), p.r[19] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007759), p.r[5] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000775A), p.r[5] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000775B), p.r[8] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000775C), p.r[15] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000775D), p.r[12] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000777C), p.r[22] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000777D), p.r[11] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000777E), p.r[10] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000777F), p.r[5] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007780), p.r[4] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007781), p.r[4] as u8);
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x00007774), p.r[2]);
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x00007798), p.r[2]);
-                p.r[2] = 0u32 | 0x3C;
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x000077BC), p.r[2]);
-                p.r[2] = 0u32 | 0x37;
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x000077E0), p.r[2]);
-                p.r[2] = 0u32 | 0x3E;
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x00007804), p.r[2]);
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x00007828), p.r[2]);
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x0000784C), p.r[2]);
-                p.r[2] = 0u32 | 0x3F;
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000077C5), p.r[20] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000077C6), p.r[17] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000077C7), p.r[7] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000077C8), p.r[10] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000077C9), p.r[11] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000077E8), p.r[7] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000077E9), p.r[21] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000077EA), p.r[23] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000077EC), p.r[18] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000077ED), p.r[6] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000780C), p.r[9] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000780D), p.r[10] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000780E), p.r[6] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000780F), p.r[13] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007810), p.r[4] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007811), p.r[4] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007854), p.r[11] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007855), p.r[16] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007856), p.r[7] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007857), p.r[6] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007858), p.r[5] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007859), p.r[9] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007878), p.r[10] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x00007879), p.r[7] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000787A), p.r[14] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000787B), p.r[18] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000787C), p.r[13] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000787D), p.r[5] as u8);
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x00007870), p.r[2]);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000789C), p.r[16] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000789D), p.r[17] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000789E), p.r[21] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x0000789F), p.r[14] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000078A0), p.r[6] as u8);
-                p.r[1] = 0x80180000;
-                p.w8(p.r[1].wrapping_add(0x000078A1), p.r[10] as u8);
-                p.r[1] = 0x80180000;
-                p.w32(p.r[1].wrapping_add(0x00007894), p.r[2]);
-                p.r[23] = p.r32(p.r[29].wrapping_add(0x0000001C));
-                p.r[22] = p.r32(p.r[29].wrapping_add(0x00000018));
-                p.r[21] = p.r32(p.r[29].wrapping_add(0x00000014));
-                p.r[20] = p.r32(p.r[29].wrapping_add(0x00000010));
-                p.r[19] = p.r32(p.r[29].wrapping_add(0x0000000C));
-                p.r[18] = p.r32(p.r[29].wrapping_add(0x00000008));
-                p.r[17] = p.r32(p.r[29].wrapping_add(0x00000004));
-                p.r[16] = p.r32(p.r[29].wrapping_add(0x00000000));
-                p.r[29] = p.r[29].wrapping_add(0x00000020);
-                let j_tgt = p.r[31];
-                p.pc = j_tgt;
-                return;
+            0x80126B54 => {
+                cyc += 7;
+                p.r[2] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[3] = p.r32(p.r[29].wrapping_add(0x00000010));
+                p.r[2] = p.r32(p.r[2].wrapping_add(0x000000A8));
+                                p.r[3] = p.r[3].wrapping_sub(p.r[2]);
+                let b_taken = (p.r[3] as i32) >= 0;
+                cur_pc = if b_taken { 0x80126B74 } else { 0x80126B70 };
             }
-            _ => { p.on_uncompiled(); }
-    }
-}
-
-pub fn f_80116280(p: &mut Psx) {
-    let mut ran = false;
-    loop {
-        match p.pc {
-            0x80116280 => {
-                p.cycles += 6;
-                p.r[5] = p.r[4].wrapping_add(0u32);
-                p.r[2] = p.r8(p.r[5].wrapping_add(0x00000000)) as u32;
-                p.r[3] = 0u32 | 0x4;
-                p.r[2] = p.r[2] & 0xFF;
-                let b_taken = p.r[2] != p.r[3];
-                p.pc = if b_taken { 0x801162A4 } else { 0x80116298 };
+            0x80126B70 => {
+                cyc += 1;
+                p.r[3] = 0u32.wrapping_sub(p.r[3]);
+                cur_pc = 0x80126B74;
             }
-            0x80116298 => {
-                p.cycles += 3;
-                p.r[2] = p.r16(p.r[5].wrapping_add(0x00000010)) as u32;
-                p.r[3] = p.r[2] & 0xFFFF;
-                p.pc = 0x801162C4;
+            0x80126B74 => {
+                cyc += 4;
+                p.r[3] = ((p.r[3] as i32) >> 3) as u32;
+                p.r[3] = if (p.r[3] as i32) < 10 { 1 } else { 0 };
+                let b_taken = p.r[3] == 0u32;
+                if b_taken { p.cycles = cyc; p.pc = 0x80126DAC; return; }
+                cur_pc = 0x80126B84;
             }
-            0x801162A4 => {
-                p.cycles += 5;
-                p.r[2] = p.r8(p.r[5].wrapping_add(0x00000000)) as u32;
-                p.r[3] = 0u32 | 0x5;
-                p.r[2] = p.r[2] & 0xFF;
-                let b_taken = p.r[2] != p.r[3];
-                p.r[3] = 0u32.wrapping_add(0xFFFFFFFF);
-                p.pc = if b_taken { 0x801162C4 } else { 0x801162B8 };
-            }
-            0x801162B8 => {
-                p.cycles += 3;
-                p.r[2] = p.r16(p.r[5].wrapping_add(0x00000024)) as u32;
-                                p.r[3] = p.r[2] & 0xFFFF;
-                p.pc = 0x801162C4;
-            }
-            0x801162C4 => {
-                p.cycles += 2;
-                let b_taken = (p.r[3] as i32) < 0;
-                p.r[2] = p.r[3] << 3;
-                p.pc = if b_taken { 0x80116308 } else { 0x801162CC };
-            }
-            0x801162CC => {
-                p.cycles += 15;
-                p.r[2] = p.r[2].wrapping_add(p.r[3]);
-                p.r[2] = p.r[2] << 2;
-                p.r[3] = 0u32 | 0x1;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[2]);
-                p.w8(p.r[1].wrapping_add(0x00007460), p.r[3] as u8);
-                p.r[3] = p.r32(p.r[28].wrapping_add(0x0000058C));
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[2]);
-                p.r[4] = p.r32(p.r[1].wrapping_add(0x00007458));
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[2]);
-                p.w32(p.r[1].wrapping_add(0x00007448), p.r[5]);
-                p.r[3] = p.r[3].wrapping_add(p.r[4]);
-                p.w32(p.r[28].wrapping_add(0x0000058C), p.r[3]);
-                p.pc = 0x80116308;
-            }
-            0x80116308 => {
-                p.cycles += 2;
-                let j_tgt = p.r[31];
-                p.pc = j_tgt;
-                return;
-            }
-            0x80116310 => {
-                p.cycles += 5;
-                p.r[29] = p.r[29].wrapping_add(0xFFFFFFD8);
-                p.w32(p.r[29].wrapping_add(0x00000020), p.r[31]);
-                p.w32(p.r[29].wrapping_add(0x0000001C), p.r[17]);
-                p.r[31] = 0x80116324;
-                p.w32(p.r[29].wrapping_add(0x00000018), p.r[16]);
-                p.pc = 0x8011EDAC;
-                return;
-            }
-            0x80116324 => {
-                p.cycles += 3;
-                p.r[3] = 0u32 | 0x4;
+            0x80126B84 => {
+                cyc += 6;
+                p.r[2] = p.r16(p.r[17].wrapping_add(0x00000004)) as u32;
+                p.r[3] = 0x00000205;
+                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
                 let b_taken = p.r[2] == p.r[3];
-                p.pc = if b_taken { 0x80116344 } else { 0x80116330 };
+                p.r[4] = 0x00000003;
+                if b_taken { p.cycles = cyc; p.pc = 0x80126BF8; return; }
+                cur_pc = 0x80126B9C;
             }
-            0x80116330 => {
-                p.cycles += 2;
-                p.r[31] = 0x80116338;
-                p.pc = 0x8011EDAC;
-                return;
+            0x80126B9C => {
+                cyc += 2;
+                p.r[31] = 0x80126BA4;
+                p.cycles = cyc; p.pc = 0x800D1C18; return;
             }
-            0x80116338 => {
-                p.cycles += 3;
-                p.r[3] = 0u32 | 0x2;
-                let b_taken = p.r[2] != p.r[3];
-                p.pc = if b_taken { 0x8011635C } else { 0x80116344 };
-            }
-            0x80116344 => {
-                p.cycles += 5;
-                p.r[2] = p.r32(p.r[28].wrapping_add(0x00000590));
-                                p.r[2] = if (p.r[2] as i32) < 6 { 1 } else { 0 };
-                let b_taken = p.r[2] == 0u32;
-                p.r[2] = 0u32 | 0x6;
-                p.pc = if b_taken { 0x8011635C } else { 0x80116358 };
-            }
-            0x80116358 => {
-                p.cycles += 1;
-                p.w32(p.r[28].wrapping_add(0x00000590), p.r[2]);
-                p.pc = 0x8011635C;
-            }
-            0x8011635C => {
-                p.cycles += 4;
-                p.r[2] = p.r32(p.r[28].wrapping_add(0x00000590));
-                                let b_taken = (p.r[2] as i32) <= 0;
-                p.r[16] = 0u32.wrapping_add(0u32);
-                p.pc = if b_taken { 0x801163A0 } else { 0x8011636C };
-            }
-            0x8011636C => {
-                p.cycles += 1;
-                p.r[17] = 0u32.wrapping_add(0u32);
-                p.pc = 0x80116370;
-            }
-            0x80116370 => {
-                p.cycles += 2;
-                p.r[31] = 0x80116378;
-                p.r[4] = p.r[16].wrapping_add(0u32);
-                p.pc = 0x80116F30;
-                return;
-            }
-            0x80116378 => {
-                p.cycles += 5;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[17]);
-                p.w8(p.r[1].wrapping_add(0x00007460), 0u32 as u8);
-                p.r[31] = 0x8011638C;
-                p.r[4] = p.r[16].wrapping_add(0u32);
-                p.pc = 0x800F20C8;
-                return;
-            }
-            0x8011638C => {
-                p.cycles += 5;
-                p.r[2] = p.r32(p.r[28].wrapping_add(0x00000590));
-                p.r[16] = p.r[16].wrapping_add(0x00000001);
-                p.r[2] = if (p.r[16] as i32) < (p.r[2] as i32) { 1 } else { 0 };
+            0x80126BA4 => {
+                cyc += 2;
                 let b_taken = p.r[2] != 0u32;
-                p.r[17] = p.r[17].wrapping_add(0x00000024);
-                p.pc = if b_taken { 0x80116370 } else { 0x801163A0 };
-                if p.cycles >= p.next_event { return; }
+                cur_pc = if b_taken { 0x80126BC0 } else { 0x80126BAC };
             }
-            0x801163A0 => {
-                p.cycles += 6;
+            0x80126BAC => {
+                cyc += 3;
+                p.r[4] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[31] = 0x80126BB8;
+                p.r[4] = p.r[4].wrapping_add(0x000000A8);
+                p.cycles = cyc; p.pc = 0x800D3550; return;
+            }
+            0x80126BB8 => {
+                cyc += 2;
+                cur_pc = 0x80126BD0;
+            }
+            0x80126BC0 => {
+                cyc += 4;
+                p.r[4] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[5] = 0xFFFFFFFF;
+                p.r[31] = 0x80126BD0;
+                p.r[4] = p.r[4].wrapping_add(0x000000A8);
+                p.cycles = cyc; p.pc = 0x800D3570; return;
+            }
+            0x80126BD0 => {
+                cyc += 2;
+                p.r[31] = 0x80126BD8;
+                p.cycles = cyc; p.pc = 0x800D3590; return;
+            }
+            0x80126BD8 => {
+                cyc += 2;
+                p.r[31] = 0x80126BE0;
+                p.r[16] = p.r[2] << 1;
+                p.cycles = cyc; p.pc = 0x800D35A0; return;
+            }
+            0x80126BE0 => {
+                cyc += 5;
+                p.r[4] = 0x00000019;
+                p.r[5] = p.r[16];
+                p.r[6] = p.r[2];
+                p.r[31] = 0x80126BF4;
+                p.r[7] = 0x00000032;
+                p.cycles = cyc; p.pc = 0x800D3334; return;
+            }
+            0x80126BF4 => {
+                cyc += 1;
+                p.r[4] = 0x00000003;
+                p.cycles = cyc; p.pc = 0x80126BF8; return;
+            }
+            _ => { p.cycles = cyc; p.pc = cur_pc; if !ran { p.on_uncompiled(); } return; }
+        }
+        ran = true;
+    }
+}
+
+pub fn f_80126bf8(p: &mut Psx) {
+    let mut cur_pc = p.pc;
+    let mut cyc = p.cycles;
+    let mut ran = false;
+    loop {
+        match cur_pc {
+            0x80126BF8 => {
+                cyc += 4;
+                p.r[5] = 0x00000000;
+                p.r[6] = 0x00000000;
+                p.r[31] = 0x80126C08;
+                p.r[7] = 0x0000002D;
+                p.cycles = cyc; p.pc = 0x800D3334; return;
+            }
+            0x80126C08 => {
+                cyc += 6;
+                p.r[4] = p.r[18];
+                p.r[2] = 0x00000001;
+                p.w8(p.r[17].wrapping_add(0x00000002), p.r[2] as u8);
+                p.w16(p.r[17].wrapping_add(0x00000008), 0u32 as u16);
+                p.r[31] = 0x80126C20;
+                p.cycles = cyc; p.pc = 0x8011CEE8; return;
+            }
+            0x80126C20 => {
+                cyc += 6;
+                p.r[2] = p.r16(p.r[2].wrapping_add(0x000006E6)) as u32;
+                                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
+                let b_taken = (p.r[2] as i32) >= 0;
+                cur_pc = if b_taken { 0x80126C3C } else { 0x80126C38 };
+            }
+            0x80126C38 => {
+                cyc += 1;
+                p.r[2] = p.r[2].wrapping_add(0x0000001F);
+                cur_pc = 0x80126C3C;
+            }
+            0x80126C3C => {
+                cyc += 5;
+                p.r[4] = p.r[18];
+                p.r[2] = ((p.r[2] as i32) >> 5) as u32;
+                p.w16(p.r[17].wrapping_add(0x0000000A), p.r[2] as u16);
+                p.r[31] = 0x80126C50;
+                p.cycles = cyc; p.pc = 0x8011CB50; return;
+            }
+            0x80126C50 => {
+                cyc += 4;
+                p.r[4] = p.r[17].wrapping_add(0x00000018);
+                p.r[5] = p.r[2].wrapping_add(0x00000080);
+                p.r[31] = 0x80126C60;
+                p.r[6] = 0x00000020;
+                p.cycles = cyc; p.pc = 0x80138878; return;
+            }
+            0x80126C60 => {
+                cyc += 8;
+                p.r[4] = p.r16(p.r[17].wrapping_add(0x00000004)) as u32;
+                p.r[5] = p.r16(p.r[17].wrapping_add(0x00000006)) as u32;
+                p.r[6] = 0x00000002;
+                p.r[4] = p.r[4] << 16;
+                p.r[4] = ((p.r[4] as i32) >> 16) as u32;
+                p.r[5] = p.r[5] << 16;
+                p.r[31] = 0x80126C80;
+                p.r[5] = ((p.r[5] as i32) >> 16) as u32;
+                p.cycles = cyc; p.pc = 0x80124384; return;
+            }
+            0x80126C80 => {
+                cyc += 9;
+                p.r[3] = p.r32(p.r[17].wrapping_add(0x00000038));
+                                p.r[2] = p.r32(p.r[3].wrapping_add(0x000000B0));
+                                p.r[2] = p.r[2].wrapping_add(0x00000028);
+                p.w32(p.r[3].wrapping_add(0x000000B0), p.r[2]);
+                p.r[4] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[31] = 0x80126CA4;
+                p.r[4] = p.r[4].wrapping_add(0x000000A8);
+                p.cycles = cyc; p.pc = 0x80119530; return;
+            }
+            0x80126CA4 => {
+                cyc += 10;
+                p.r[4] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[3] = p.r32(p.r[28].wrapping_add(0x000001E8));
+                p.r[2] = p.r32(p.r[4].wrapping_add(0x000000B0));
+                p.r[3] = p.r[3].wrapping_add(0x00000001);
+                p.w32(p.r[28].wrapping_add(0x000001E8), p.r[3]);
+                p.r[2] = p.r[2].wrapping_add(0xFFFFFFD8);
+                p.w32(p.r[4].wrapping_add(0x000000B0), p.r[2]);
+                p.r[2] = 0x0000000A;
+                let b_taken = p.r[3] != p.r[2];
+                cur_pc = if b_taken { 0x80126DAC } else { 0x80126CCC };
+            }
+            0x80126CCC => {
+                cyc += 2;
+                p.r[31] = 0x80126CD4;
+                p.r[4] = p.r[18];
+                p.cycles = cyc; p.pc = 0x8011CEE8; return;
+            }
+            0x80126CD4 => {
+                cyc += 13;
+                p.r[5] = p.r[2];
+                p.r[3] = p.r16(p.r[5].wrapping_add(0x000007EC)) as u32;
+                p.r[2] = p.r16(p.r[5].wrapping_add(0x000007EA)) as u32;
+                p.r[4] = p.r16(p.r[5].wrapping_add(0x000007DA)) as u32;
+                p.r[3] = p.r[3] << 16;
+                p.r[3] = ((p.r[3] as i32) >> 16) as u32;
+                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
+                p.r[3] = p.r[3].wrapping_sub(p.r[2]);
+                p.r[4] = p.r[4] << 16;
+                p.r[2] = if (p.r[3] as i32) < 6 { 1 } else { 0 };
+                let b_taken = p.r[2] == 0u32;
+                p.r[4] = ((p.r[4] as i32) >> 16) as u32;
+                cur_pc = if b_taken { 0x80126D10 } else { 0x80126D08 };
+            }
+            0x80126D08 => {
+                cyc += 2;
+                p.r[2] = p.r[4].wrapping_add(p.r[3]);
+                cur_pc = 0x80126D14;
+            }
+            0x80126D10 => {
+                cyc += 1;
+                p.r[2] = p.r[4].wrapping_add(0x00000005);
+                cur_pc = 0x80126D14;
+            }
+            0x80126D14 => {
+                cyc += 22;
+                p.w16(p.r[5].wrapping_add(0x000007DA), p.r[2] as u16);
+                p.r[2] = p.r16(p.r[5].wrapping_add(0x00000186)) as u32;
+                p.r[4] = 0x55550000;
+                p.r[4] = 0x55555556;
+                p.r[2] = p.r[2] << 16;
+                p.r[3] = ((p.r[2] as i32) >> 16) as u32;
+                p.op_mult(p.r[3], p.r[4]);
+                p.r[2] = ((p.r[2] as i32) >> 31) as u32;
+                p.r[3] = p.r32(p.r[5].wrapping_add(0x000001F0));
+                p.r[8] = p.hi;
+                p.r[2] = p.r[8].wrapping_sub(p.r[2]);
+                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
+                p.r[3] = p.r[3].wrapping_add(p.r[2]);
+                p.w32(p.r[5].wrapping_add(0x000001F0), p.r[3]);
+                p.r[2] = p.r16(p.r[5].wrapping_add(0x00000186)) as u32;
+                p.r[3] = p.r32(p.r[5].wrapping_add(0x000001F0));
+                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
+                p.r[3] = if (p.r[3] as i32) < (p.r[2] as i32) { 1 } else { 0 };
+                let b_taken = p.r[3] == 0u32;
+                cur_pc = if b_taken { 0x80126D78 } else { 0x80126D6C };
+            }
+            0x80126D6C => {
+                cyc += 3;
+                p.r[2] = p.r32(p.r[5].wrapping_add(0x000001F0));
+                cur_pc = 0x80126D88;
+            }
+            0x80126D78 => {
+                cyc += 4;
+                p.r[2] = p.r16(p.r[5].wrapping_add(0x00000186)) as u32;
+                                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
+                cur_pc = 0x80126D88;
+            }
+            0x80126D88 => {
+                cyc += 4;
+                p.w32(p.r[5].wrapping_add(0x000001F0), p.r[2]);
+                p.r[4] = 0x00000022;
+                p.r[31] = 0x80126D98;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x800FBBC4; return;
+            }
+            0x80126D98 => {
+                cyc += 5;
+                p.r[4] = 0x00000018;
+                p.r[5] = 0x00000000;
+                p.r[6] = 0x00000000;
+                p.r[31] = 0x80126DAC;
+                p.r[7] = 0x00000041;
+                p.cycles = cyc; p.pc = 0x800D3334; return;
+            }
+            0x80126DAC => {
+                cyc += 2;
+                p.r[18] = p.r[18].wrapping_add(0x00000001);
+                p.cycles = cyc; p.pc = 0x80126A04; return;
+            }
+            0x80126DB4 => {
+                cyc += 1;
+                p.r[18] = 0x00000000;
+                cur_pc = 0x80126DB8;
+            }
+            0x80126DB8 => {
+                cyc += 2;
+                p.r[31] = 0x80126DC0;
+                p.cycles = cyc; p.pc = 0x8011D0E0; return;
+            }
+            0x80126DC0 => {
+                cyc += 3;
+                p.r[2] = if (p.r[18] as i32) < (p.r[2] as i32) { 1 } else { 0 };
+                let b_taken = p.r[2] == 0u32;
+                p.r[4] = p.r[18];
+                if b_taken { p.cycles = cyc; p.pc = 0x80127060; return; }
+                cur_pc = 0x80126DCC;
+            }
+            0x80126DCC => {
+                cyc += 2;
+                p.r[31] = 0x80126DD4;
+                p.r[5] = p.r[29].wrapping_add(0x00000010);
+                p.cycles = cyc; p.pc = 0x8011CA98; return;
+            }
+            0x80126DD4 => {
+                cyc += 10;
+                p.r[7] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[4] = p.r32(p.r[29].wrapping_add(0x00000010));
+                p.r[2] = p.r32(p.r[7].wrapping_add(0x000000A8));
+                p.r[3] = p.r32(p.r[29].wrapping_add(0x00000014));
+                p.r[5] = p.r32(p.r[7].wrapping_add(0x000000AC));
+                p.r[4] = p.r[4].wrapping_sub(p.r[2]);
+                p.r[2] = p.r32(p.r[29].wrapping_add(0x00000018));
+                p.r[6] = p.r32(p.r[7].wrapping_add(0x000000B0));
+                let b_taken = (p.r[4] as i32) >= 0;
+                p.cycles = cyc; p.pc = if b_taken { 0x80126E00 } else { 0x80126DFC }; return;
+            }
+            _ => { p.cycles = cyc; p.pc = cur_pc; if !ran { p.on_uncompiled(); } return; }
+        }
+        ran = true;
+    }
+}
+
+pub fn f_80126dfc(p: &mut Psx) {
+    let mut cur_pc = p.pc;
+    let mut cyc = p.cycles;
+    let mut ran = false;
+    loop {
+        match cur_pc {
+            0x80126DFC => {
+                cyc += 1;
+                p.r[4] = 0u32.wrapping_sub(p.r[4]);
+                cur_pc = 0x80126E00;
+            }
+            0x80126E00 => {
+                cyc += 3;
+                p.r[3] = p.r[3].wrapping_sub(p.r[5]);
+                let b_taken = (p.r[3] as i32) >= 0;
+                cur_pc = if b_taken { 0x80126E10 } else { 0x80126E0C };
+            }
+            0x80126E0C => {
+                cyc += 1;
+                p.r[3] = 0u32.wrapping_sub(p.r[3]);
+                cur_pc = 0x80126E10;
+            }
+            0x80126E10 => {
+                cyc += 3;
+                p.r[2] = p.r[2].wrapping_sub(p.r[6]);
+                let b_taken = (p.r[2] as i32) >= 0;
+                cur_pc = if b_taken { 0x80126E20 } else { 0x80126E1C };
+            }
+            0x80126E1C => {
+                cyc += 1;
+                p.r[2] = 0u32.wrapping_sub(p.r[2]);
+                cur_pc = 0x80126E20;
+            }
+            0x80126E20 => {
+                cyc += 3;
+                p.r[3] = if (p.r[3] as i32) < (p.r[2] as i32) { 1 } else { 0 };
+                let b_taken = p.r[3] == 0u32;
+                cur_pc = if b_taken { 0x80126E5C } else { 0x80126E2C };
+            }
+            0x80126E2C => {
+                cyc += 6;
+                p.r[2] = p.r32(p.r[29].wrapping_add(0x00000018));
+                p.r[3] = p.r32(p.r[7].wrapping_add(0x000000B0));
+                                p.r[2] = p.r[2].wrapping_sub(p.r[3]);
+                let b_taken = (p.r[2] as i32) >= 0;
+                cur_pc = if b_taken { 0x80126E48 } else { 0x80126E44 };
+            }
+            0x80126E44 => {
+                cyc += 1;
+                p.r[2] = 0u32.wrapping_sub(p.r[2]);
+                cur_pc = 0x80126E48;
+            }
+            0x80126E48 => {
+                cyc += 3;
+                p.r[2] = if (p.r[4] as i32) < (p.r[2] as i32) { 1 } else { 0 };
+                let b_taken = p.r[2] == 0u32;
+                if b_taken { p.cycles = cyc; p.pc = 0x80126F08; return; }
+                cur_pc = 0x80126E54;
+            }
+            0x80126E54 => {
+                cyc += 2;
+                cur_pc = 0x80126E84;
+            }
+            0x80126E5C => {
+                cyc += 6;
+                p.r[2] = p.r32(p.r[29].wrapping_add(0x00000014));
+                p.r[3] = p.r32(p.r[7].wrapping_add(0x000000AC));
+                                p.r[2] = p.r[2].wrapping_sub(p.r[3]);
+                let b_taken = (p.r[2] as i32) >= 0;
+                cur_pc = if b_taken { 0x80126E78 } else { 0x80126E74 };
+            }
+            0x80126E74 => {
+                cyc += 1;
+                p.r[2] = 0u32.wrapping_sub(p.r[2]);
+                cur_pc = 0x80126E78;
+            }
+            0x80126E78 => {
+                cyc += 3;
+                p.r[2] = if (p.r[4] as i32) < (p.r[2] as i32) { 1 } else { 0 };
+                let b_taken = p.r[2] == 0u32;
+                if b_taken { p.cycles = cyc; p.pc = 0x80126F08; return; }
+                cur_pc = 0x80126E84;
+            }
+            0x80126E84 => {
+                cyc += 8;
+                p.r[6] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[3] = p.r32(p.r[29].wrapping_add(0x00000014));
+                p.r[4] = p.r32(p.r[6].wrapping_add(0x000000AC));
+                p.r[2] = p.r32(p.r[29].wrapping_add(0x00000018));
+                p.r[5] = p.r32(p.r[6].wrapping_add(0x000000B0));
+                p.r[3] = p.r[3].wrapping_sub(p.r[4]);
+                let b_taken = (p.r[3] as i32) >= 0;
+                cur_pc = if b_taken { 0x80126EA8 } else { 0x80126EA4 };
+            }
+            0x80126EA4 => {
+                cyc += 1;
+                p.r[3] = 0u32.wrapping_sub(p.r[3]);
+                cur_pc = 0x80126EA8;
+            }
+            0x80126EA8 => {
+                cyc += 3;
+                p.r[2] = p.r[2].wrapping_sub(p.r[5]);
+                let b_taken = (p.r[2] as i32) >= 0;
+                cur_pc = if b_taken { 0x80126EB8 } else { 0x80126EB4 };
+            }
+            0x80126EB4 => {
+                cyc += 1;
+                p.r[2] = 0u32.wrapping_sub(p.r[2]);
+                cur_pc = 0x80126EB8;
+            }
+            0x80126EB8 => {
+                cyc += 3;
+                p.r[3] = if (p.r[3] as i32) < (p.r[2] as i32) { 1 } else { 0 };
+                let b_taken = p.r[3] == 0u32;
+                cur_pc = if b_taken { 0x80126ED4 } else { 0x80126EC4 };
+            }
+            0x80126EC4 => {
+                cyc += 4;
+                p.r[2] = p.r32(p.r[29].wrapping_add(0x00000018));
+                p.r[3] = p.r32(p.r[6].wrapping_add(0x000000B0));
+                p.r[2] = p.r[2].wrapping_sub(p.r[3]);
+                cur_pc = 0x80126EE4;
+            }
+            0x80126ED4 => {
+                cyc += 4;
+                p.r[2] = p.r32(p.r[29].wrapping_add(0x00000014));
+                p.r[3] = p.r32(p.r[6].wrapping_add(0x000000AC));
+                                p.r[2] = p.r[2].wrapping_sub(p.r[3]);
+                cur_pc = 0x80126EE4;
+            }
+            0x80126EE4 => {
+                cyc += 2;
+                let b_taken = (p.r[2] as i32) >= 0;
+                cur_pc = if b_taken { 0x80126EF0 } else { 0x80126EEC };
+            }
+            0x80126EEC => {
+                cyc += 1;
+                p.r[2] = 0u32.wrapping_sub(p.r[2]);
+                cur_pc = 0x80126EF0;
+            }
+            0x80126EF0 => {
+                cyc += 4;
+                p.r[2] = ((p.r[2] as i32) >> 3) as u32;
+                p.r[2] = if (p.r[2] as i32) < 10 { 1 } else { 0 };
+                let b_taken = p.r[2] != 0u32;
+                if b_taken { p.cycles = cyc; p.pc = 0x80126F38; return; }
+                cur_pc = 0x80126F00;
+            }
+            0x80126F00 => {
+                cyc += 2;
+                p.r[18] = p.r[18].wrapping_add(0x00000001);
+                p.cycles = cyc; p.pc = 0x80126DB8; return;
+            }
+            _ => { p.cycles = cyc; p.pc = cur_pc; if !ran { p.on_uncompiled(); } return; }
+        }
+        ran = true;
+    }
+}
+
+pub fn f_80126f08(p: &mut Psx) {
+    let mut cur_pc = p.pc;
+    let mut cyc = p.cycles;
+    let mut ran = false;
+    loop {
+        match cur_pc {
+            0x80126F08 => {
+                cyc += 7;
+                p.r[2] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[3] = p.r32(p.r[29].wrapping_add(0x00000010));
+                p.r[2] = p.r32(p.r[2].wrapping_add(0x000000A8));
+                                p.r[3] = p.r[3].wrapping_sub(p.r[2]);
+                let b_taken = (p.r[3] as i32) >= 0;
+                cur_pc = if b_taken { 0x80126F28 } else { 0x80126F24 };
+            }
+            0x80126F24 => {
+                cyc += 1;
+                p.r[3] = 0u32.wrapping_sub(p.r[3]);
+                cur_pc = 0x80126F28;
+            }
+            0x80126F28 => {
+                cyc += 4;
+                p.r[3] = ((p.r[3] as i32) >> 3) as u32;
+                p.r[3] = if (p.r[3] as i32) < 10 { 1 } else { 0 };
+                let b_taken = p.r[3] == 0u32;
+                cur_pc = if b_taken { 0x80127058 } else { 0x80126F38 };
+            }
+            0x80126F38 => {
+                cyc += 6;
+                p.r[2] = p.r16(p.r[17].wrapping_add(0x00000004)) as u32;
+                p.r[3] = 0x00000205;
+                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
+                let b_taken = p.r[2] == p.r[3];
+                p.r[4] = p.r[18];
+                cur_pc = if b_taken { 0x80126FAC } else { 0x80126F50 };
+            }
+            0x80126F50 => {
+                cyc += 2;
+                p.r[31] = 0x80126F58;
+                p.cycles = cyc; p.pc = 0x800D1C18; return;
+            }
+            0x80126F58 => {
+                cyc += 2;
+                let b_taken = p.r[2] != 0u32;
+                cur_pc = if b_taken { 0x80126F74 } else { 0x80126F60 };
+            }
+            0x80126F60 => {
+                cyc += 3;
+                p.r[4] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[31] = 0x80126F6C;
+                p.r[4] = p.r[4].wrapping_add(0x000000A8);
+                p.cycles = cyc; p.pc = 0x800D3550; return;
+            }
+            0x80126F6C => {
+                cyc += 2;
+                cur_pc = 0x80126F84;
+            }
+            0x80126F74 => {
+                cyc += 4;
+                p.r[4] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[5] = 0xFFFFFFFF;
+                p.r[31] = 0x80126F84;
+                p.r[4] = p.r[4].wrapping_add(0x000000A8);
+                p.cycles = cyc; p.pc = 0x800D3570; return;
+            }
+            0x80126F84 => {
+                cyc += 2;
+                p.r[31] = 0x80126F8C;
+                p.cycles = cyc; p.pc = 0x800D3590; return;
+            }
+            0x80126F8C => {
+                cyc += 2;
+                p.r[31] = 0x80126F94;
+                p.r[16] = p.r[2] << 1;
+                p.cycles = cyc; p.pc = 0x800D35A0; return;
+            }
+            0x80126F94 => {
+                cyc += 5;
+                p.r[4] = 0x00000019;
+                p.r[5] = p.r[16];
+                p.r[6] = p.r[2];
+                p.r[31] = 0x80126FA8;
+                p.r[7] = 0x00000032;
+                p.cycles = cyc; p.pc = 0x800D3334; return;
+            }
+            0x80126FA8 => {
+                cyc += 1;
+                p.r[4] = p.r[18];
+                cur_pc = 0x80126FAC;
+            }
+            0x80126FAC => {
+                cyc += 5;
+                p.r[2] = 0x00000001;
+                p.w8(p.r[17].wrapping_add(0x00000002), p.r[2] as u8);
+                p.w16(p.r[17].wrapping_add(0x00000008), 0u32 as u16);
+                p.r[31] = 0x80126FC0;
+                p.cycles = cyc; p.pc = 0x8011D0EC; return;
+            }
+            0x80126FC0 => {
+                cyc += 6;
+                p.r[2] = p.r16(p.r[2].wrapping_add(0x00000726)) as u32;
+                                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
+                let b_taken = (p.r[2] as i32) >= 0;
+                p.r[4] = p.r[18];
+                cur_pc = if b_taken { 0x80126FDC } else { 0x80126FD8 };
+            }
+            0x80126FD8 => {
+                cyc += 1;
+                p.r[2] = p.r[2].wrapping_add(0x0000001F);
+                cur_pc = 0x80126FDC;
+            }
+            0x80126FDC => {
+                cyc += 4;
+                p.r[2] = ((p.r[2] as i32) >> 5) as u32;
+                p.w16(p.r[17].wrapping_add(0x0000000A), p.r[2] as u16);
+                p.r[31] = 0x80126FEC;
+                p.cycles = cyc; p.pc = 0x8011CB70; return;
+            }
+            0x80126FEC => {
+                cyc += 4;
+                p.r[4] = p.r[17].wrapping_add(0x00000018);
+                p.r[5] = p.r[2].wrapping_add(0x00000080);
+                p.r[31] = 0x80126FFC;
+                p.r[6] = 0x00000020;
+                p.cycles = cyc; p.pc = 0x80138878; return;
+            }
+            0x80126FFC => {
+                cyc += 8;
+                p.r[4] = p.r16(p.r[17].wrapping_add(0x00000004)) as u32;
+                p.r[5] = p.r16(p.r[17].wrapping_add(0x00000006)) as u32;
+                p.r[6] = 0x00000002;
+                p.r[4] = p.r[4] << 16;
+                p.r[4] = ((p.r[4] as i32) >> 16) as u32;
+                p.r[5] = p.r[5] << 16;
+                p.r[31] = 0x8012701C;
+                p.r[5] = ((p.r[5] as i32) >> 16) as u32;
+                p.cycles = cyc; p.pc = 0x80124384; return;
+            }
+            0x8012701C => {
+                cyc += 9;
+                p.r[3] = p.r32(p.r[17].wrapping_add(0x00000038));
+                                p.r[2] = p.r32(p.r[3].wrapping_add(0x000000B0));
+                                p.r[2] = p.r[2].wrapping_add(0x00000028);
+                p.w32(p.r[3].wrapping_add(0x000000B0), p.r[2]);
+                p.r[4] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[31] = 0x80127040;
+                p.r[4] = p.r[4].wrapping_add(0x000000A8);
+                p.cycles = cyc; p.pc = 0x80119530; return;
+            }
+            0x80127040 => {
+                cyc += 6;
+                p.r[3] = p.r32(p.r[17].wrapping_add(0x00000038));
+                                p.r[2] = p.r32(p.r[3].wrapping_add(0x000000B0));
+                                p.r[2] = p.r[2].wrapping_add(0xFFFFFFD8);
+                p.w32(p.r[3].wrapping_add(0x000000B0), p.r[2]);
+                cur_pc = 0x80127058;
+            }
+            0x80127058 => {
+                cyc += 2;
+                p.r[18] = p.r[18].wrapping_add(0x00000001);
+                p.cycles = cyc; p.pc = 0x80126DB8; return;
+            }
+            0x80127060 => {
+                cyc += 7;
+                p.r[2] = p.r8(p.r[17].wrapping_add(0x00000002)) as u32;
+                                p.r[2] = p.r[2] << 24;
+                p.r[16] = ((p.r[2] as i32) >> 24) as u32;
+                p.r[2] = 0x00000001;
+                let b_taken = p.r[16] != p.r[2];
+                if b_taken { p.cycles = cyc; p.pc = 0x801271B0; return; }
+                cur_pc = 0x8012707C;
+            }
+            0x8012707C => {
+                cyc += 2;
+                p.r[31] = 0x80127084;
+                p.cycles = cyc; p.pc = 0x80129AF8; return;
+            }
+            _ => { p.cycles = cyc; p.pc = cur_pc; if !ran { p.on_uncompiled(); } return; }
+        }
+        ran = true;
+    }
+}
+
+pub fn f_80127084(p: &mut Psx) {
+    let mut cur_pc = p.pc;
+    let mut cyc = p.cycles;
+    let mut ran = false;
+    loop {
+        match cur_pc {
+            0x80127084 => {
+                cyc += 3;
+                p.r[3] = 0x00000005;
+                let b_taken = p.r[2] != p.r[3];
+                cur_pc = if b_taken { 0x801270BC } else { 0x80127090 };
+            }
+            0x80127090 => {
+                cyc += 6;
+                p.r[2] = p.r16(p.r[17].wrapping_add(0x00000006)) as u32;
+                                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
+                let b_taken = p.r[2] != p.r[16];
+                cur_pc = if b_taken { 0x801270BC } else { 0x801270A8 };
+            }
+            0x801270A8 => {
+                cyc += 5;
+                p.w32(p.r[29].wrapping_add(0x00000010), 0u32);
+                p.w32(p.r[29].wrapping_add(0x00000014), 0u32);
+                p.w32(p.r[29].wrapping_add(0x00000018), 0u32);
+                cur_pc = 0x801270EC;
+            }
+            0x801270BC => {
+                cyc += 12;
+                p.w32(p.r[29].wrapping_add(0x00000020), 0u32);
+                p.r[2] = p.r16(p.r[17].wrapping_add(0x0000000A)) as u32;
+                p.r[4] = p.r[17].wrapping_add(0x00000018);
+                p.r[5] = p.r[29].wrapping_add(0x00000020);
+                p.r[6] = p.r[29].wrapping_add(0x00000010);
+                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
+                p.r[2] = p.r[2].wrapping_add(0x00000005);
+                p.w32(p.r[29].wrapping_add(0x00000024), p.r[2]);
+                p.w32(p.r[29].wrapping_add(0x00000028), 0u32);
+                p.r[31] = 0x801270EC;
+                p.cycles = cyc; p.pc = 0x80154118; return;
+            }
+            0x801270EC => {
+                cyc += 20;
+                p.r[4] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[3] = p.r32(p.r[29].wrapping_add(0x00000010));
+                p.r[2] = p.r32(p.r[4].wrapping_add(0x000000A8));
+                                p.r[2] = p.r[2].wrapping_add(p.r[3]);
+                p.w32(p.r[4].wrapping_add(0x000000A8), p.r[2]);
+                p.r[4] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[3] = p.r32(p.r[29].wrapping_add(0x00000014));
+                p.r[2] = p.r32(p.r[4].wrapping_add(0x000000AC));
+                                p.r[2] = p.r[2].wrapping_add(p.r[3]);
+                p.w32(p.r[4].wrapping_add(0x000000AC), p.r[2]);
+                p.r[4] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[3] = p.r32(p.r[29].wrapping_add(0x00000018));
+                p.r[2] = p.r32(p.r[4].wrapping_add(0x000000B0));
+                                p.r[2] = p.r[2].wrapping_add(p.r[3]);
+                p.w32(p.r[4].wrapping_add(0x000000B0), p.r[2]);
+                p.r[31] = 0x8012713C;
+                p.cycles = cyc; p.pc = 0x80129AF8; return;
+            }
+            0x8012713C => {
+                cyc += 3;
+                p.r[3] = 0x00000005;
+                let b_taken = p.r[2] != p.r[3];
+                cur_pc = if b_taken { 0x80127188 } else { 0x80127148 };
+            }
+            0x80127148 => {
+                cyc += 6;
+                p.r[2] = p.r16(p.r[17].wrapping_add(0x00000006)) as u32;
+                p.r[3] = 0x00000001;
+                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
+                let b_taken = p.r[2] != p.r[3];
+                cur_pc = if b_taken { 0x80127188 } else { 0x80127160 };
+            }
+            0x80127160 => {
+                cyc += 6;
+                p.r[2] = p.r16(p.r[17].wrapping_add(0x00000008)) as u32;
+                p.r[3] = 0x0000000A;
+                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
+                let b_taken = p.r[2] != p.r[3];
+                cur_pc = if b_taken { 0x80127188 } else { 0x80127178 };
+            }
+            0x80127178 => {
+                cyc += 4;
+                p.r[4] = 0x80160000;
+                p.r[4] = 0x80163F44;
+                p.r[31] = 0x80127188;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x80119174; return;
+            }
+            0x80127188 => {
+                cyc += 9;
+                p.r[2] = p.r16(p.r[17].wrapping_add(0x00000008)) as u32;
+                                p.r[3] = p.r[2].wrapping_add(0x00000001);
+                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
+                p.r[2] = if (p.r[2] as i32) < 41 { 1 } else { 0 };
+                p.w16(p.r[17].wrapping_add(0x00000008), p.r[3] as u16);
+                let b_taken = p.r[2] != 0u32;
+                p.r[2] = 0x00000002;
+                cur_pc = if b_taken { 0x801271B0 } else { 0x801271AC };
+            }
+            0x801271AC => {
+                cyc += 1;
+                p.w8(p.r[17].wrapping_add(0x00000002), p.r[2] as u8);
+                cur_pc = 0x801271B0;
+            }
+            0x801271B0 => {
+                cyc += 6;
+                p.r[2] = p.r8(p.r[17].wrapping_add(0x00000002)) as u32;
+                p.r[3] = 0x00000002;
+                p.r[2] = p.r[2] << 24;
+                p.r[2] = ((p.r[2] as i32) >> 24) as u32;
+                let b_taken = p.r[2] != p.r[3];
+                cur_pc = if b_taken { 0x801271F4 } else { 0x801271C8 };
+            }
+            0x801271C8 => {
+                cyc += 9;
+                p.r[2] = p.r16(p.r[17].wrapping_add(0x00000008)) as u32;
+                                p.r[3] = p.r[2].wrapping_add(0x00000001);
+                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
+                p.r[2] = if (p.r[2] as i32) < 301 { 1 } else { 0 };
+                p.w16(p.r[17].wrapping_add(0x00000008), p.r[3] as u16);
+                let b_taken = p.r[2] != 0u32;
+                cur_pc = if b_taken { 0x801271F4 } else { 0x801271EC };
+            }
+            0x801271EC => {
+                cyc += 2;
+                p.r[31] = 0x801271F4;
+                p.r[4] = p.r[19];
+                p.cycles = cyc; p.pc = 0x801259A4; return;
+            }
+            0x801271F4 => {
+                cyc += 5;
+                p.r[2] = p.r32(p.r[28].wrapping_add(0x000001E4));
+                p.r[19] = p.r[19].wrapping_add(0x00000001);
+                p.r[2] = if (p.r[19] as i32) < (p.r[2] as i32) { 1 } else { 0 };
+                let b_taken = p.r[2] != 0u32;
+                p.r[2] = p.r[19] << 4;
+                if b_taken { p.cycles = cyc; p.pc = 0x8012648C; return; }
+                cur_pc = 0x80127208;
+            }
+            0x80127208 => {
+                cyc += 8;
+                p.r[31] = p.r32(p.r[29].wrapping_add(0x00000048));
+                p.r[19] = p.r32(p.r[29].wrapping_add(0x00000044));
+                p.r[18] = p.r32(p.r[29].wrapping_add(0x00000040));
+                p.r[17] = p.r32(p.r[29].wrapping_add(0x0000003C));
+                p.r[16] = p.r32(p.r[29].wrapping_add(0x00000038));
+                p.r[29] = p.r[29].wrapping_add(0x00000050);
+                let j_tgt = p.r[31];
+                p.cycles = cyc; p.pc = j_tgt; return;
+            }
+            0x80127228 => {
+                cyc += 14;
+                p.r[29] = p.r[29].wrapping_add(0xFFFFFFD8);
+                p.r[2] = p.r[4] << 4;
+                p.r[2] = p.r[2].wrapping_sub(p.r[4]);
+                p.r[2] = p.r[2] << 2;
+                p.r[3] = 0x80190000;
+                p.r[3] = 0x80190E54;
+                p.w32(p.r[29].wrapping_add(0x0000001C), p.r[17]);
+                p.r[17] = p.r[2].wrapping_add(p.r[3]);
+                p.w32(p.r[29].wrapping_add(0x00000020), p.r[31]);
+                p.w32(p.r[29].wrapping_add(0x00000018), p.r[16]);
+                p.r[2] = p.r8(p.r[17].wrapping_add(0x00000002)) as u32;
+                                let b_taken = p.r[2] != 0u32;
+                if b_taken { p.cycles = cyc; p.pc = 0x80127380; return; }
+                cur_pc = 0x80127260;
+            }
+            0x80127260 => {
+                cyc += 6;
+                p.w16(p.r[29].wrapping_add(0x00000010), 0u32 as u16);
+                p.w16(p.r[29].wrapping_add(0x00000012), 0u32 as u16);
+                p.r[2] = p.r32(p.r[5].wrapping_add(0x00000004));
+                                let b_taken = p.r[2] != 0u32;
+                p.r[2] = 0x00000001;
+                cur_pc = if b_taken { 0x8012727C } else { 0x80127278 };
+            }
+            0x80127278 => {
+                cyc += 1;
+                p.w32(p.r[5].wrapping_add(0x00000004), p.r[2]);
+                cur_pc = 0x8012727C;
+            }
+            0x8012727C => {
+                cyc += 4;
+                p.r[4] = p.r32(p.r[5]);
+                p.r[5] = p.r32(p.r[5].wrapping_add(0x00000004));
+                p.r[31] = 0x8012728C;
+                p.cycles = cyc; p.pc = 0x80140E04; return;
+            }
+            0x8012728C => {
+                cyc += 7;
+                p.w16(p.r[29].wrapping_add(0x00000014), p.r[2] as u16);
+                p.r[2] = p.r16(p.r[17].wrapping_add(0x00000004)) as u32;
+                p.r[3] = 0x00000205;
+                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
+                let b_taken = p.r[2] == p.r[3];
+                p.r[4] = p.r[29].wrapping_add(0x00000010);
+                if b_taken { p.cycles = cyc; p.pc = 0x80127304; return; }
+                cur_pc = 0x801272A8;
+            }
+            0x801272A8 => {
+                cyc += 2;
+                p.r[31] = 0x801272B0;
+                p.cycles = cyc; p.pc = 0x800D1C18; return;
+            }
+            0x801272B0 => {
+                cyc += 2;
+                let b_taken = p.r[2] != 0u32;
+                if b_taken { p.cycles = cyc; p.pc = 0x801272CC; return; }
+                cur_pc = 0x801272B8;
+            }
+            0x801272B8 => {
+                cyc += 3;
+                p.r[4] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[31] = 0x801272C4;
+                p.r[4] = p.r[4].wrapping_add(0x000000A8);
+                p.cycles = cyc; p.pc = 0x800D3550; return;
+            }
+            _ => { p.cycles = cyc; p.pc = cur_pc; if !ran { p.on_uncompiled(); } return; }
+        }
+        ran = true;
+    }
+}
+
+pub fn f_801272c4(p: &mut Psx) {
+    let mut cur_pc = p.pc;
+    let mut cyc = p.cycles;
+    let mut ran = false;
+    loop {
+        match cur_pc {
+            0x801272C4 => {
+                cyc += 2;
+                cur_pc = 0x801272DC;
+            }
+            0x801272CC => {
+                cyc += 4;
+                p.r[4] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[5] = 0xFFFFFFFF;
+                p.r[31] = 0x801272DC;
+                p.r[4] = p.r[4].wrapping_add(0x000000A8);
+                p.cycles = cyc; p.pc = 0x800D3570; return;
+            }
+            0x801272DC => {
+                cyc += 2;
+                p.r[31] = 0x801272E4;
+                p.cycles = cyc; p.pc = 0x800D3590; return;
+            }
+            0x801272E4 => {
+                cyc += 2;
+                p.r[31] = 0x801272EC;
+                p.r[16] = p.r[2] << 1;
+                p.cycles = cyc; p.pc = 0x800D35A0; return;
+            }
+            0x801272EC => {
+                cyc += 5;
+                p.r[4] = 0x00000019;
+                p.r[5] = p.r[16];
+                p.r[6] = p.r[2];
+                p.r[31] = 0x80127300;
+                p.r[7] = 0x00000032;
+                p.cycles = cyc; p.pc = 0x800D3334; return;
+            }
+            0x80127300 => {
+                cyc += 1;
+                p.r[4] = p.r[29].wrapping_add(0x00000010);
+                cur_pc = 0x80127304;
+            }
+            0x80127304 => {
+                cyc += 8;
+                p.r[5] = p.r[17].wrapping_add(0x00000018);
+                p.r[2] = 0x00000001;
+                p.w8(p.r[17].wrapping_add(0x00000002), p.r[2] as u8);
+                p.r[2] = 0x00000019;
+                p.w16(p.r[17].wrapping_add(0x00000008), 0u32 as u16);
+                p.w16(p.r[17].wrapping_add(0x0000000A), p.r[2] as u16);
+                p.r[31] = 0x80127324;
+                p.cycles = cyc; p.pc = 0x801409D4; return;
+            }
+            0x80127324 => {
+                cyc += 8;
+                p.r[4] = p.r16(p.r[17].wrapping_add(0x00000004)) as u32;
+                p.r[5] = p.r16(p.r[17].wrapping_add(0x00000006)) as u32;
+                p.r[6] = 0x00000002;
+                p.r[4] = p.r[4] << 16;
+                p.r[4] = ((p.r[4] as i32) >> 16) as u32;
+                p.r[5] = p.r[5] << 16;
+                p.r[31] = 0x80127344;
+                p.r[5] = ((p.r[5] as i32) >> 16) as u32;
+                p.cycles = cyc; p.pc = 0x80124384; return;
+            }
+            0x80127344 => {
+                cyc += 9;
+                p.r[3] = p.r32(p.r[17].wrapping_add(0x00000038));
+                                p.r[2] = p.r32(p.r[3].wrapping_add(0x000000B0));
+                                p.r[2] = p.r[2].wrapping_add(0x00000028);
+                p.w32(p.r[3].wrapping_add(0x000000B0), p.r[2]);
+                p.r[4] = p.r32(p.r[17].wrapping_add(0x00000038));
+                p.r[31] = 0x80127368;
+                p.r[4] = p.r[4].wrapping_add(0x000000A8);
+                p.cycles = cyc; p.pc = 0x80119530; return;
+            }
+            0x80127368 => {
+                cyc += 6;
+                p.r[3] = p.r32(p.r[17].wrapping_add(0x00000038));
+                                p.r[2] = p.r32(p.r[3].wrapping_add(0x000000B0));
+                                p.r[2] = p.r[2].wrapping_add(0xFFFFFFD8);
+                p.w32(p.r[3].wrapping_add(0x000000B0), p.r[2]);
+                cur_pc = 0x80127380;
+            }
+            0x80127380 => {
+                cyc += 6;
                 p.r[31] = p.r32(p.r[29].wrapping_add(0x00000020));
                 p.r[17] = p.r32(p.r[29].wrapping_add(0x0000001C));
                 p.r[16] = p.r32(p.r[29].wrapping_add(0x00000018));
                 p.r[29] = p.r[29].wrapping_add(0x00000028);
                 let j_tgt = p.r[31];
-                p.pc = j_tgt;
-                return;
+                p.cycles = cyc; p.pc = j_tgt; return;
             }
-            0x801163B8 => {
-                p.cycles += 13;
-                p.r[29] = p.r[29].wrapping_add(0xFFFFFF98);
-                p.w32(p.r[29].wrapping_add(0x0000004C), p.r[19]);
-                p.r[19] = 0u32.wrapping_add(0xFFFFFFFF);
-                p.w32(p.r[29].wrapping_add(0x00000064), p.r[31]);
-                p.w32(p.r[29].wrapping_add(0x00000060), p.r[30]);
-                p.w32(p.r[29].wrapping_add(0x0000005C), p.r[23]);
-                p.w32(p.r[29].wrapping_add(0x00000058), p.r[22]);
-                p.w32(p.r[29].wrapping_add(0x00000054), p.r[21]);
-                p.w32(p.r[29].wrapping_add(0x00000050), p.r[20]);
-                p.w32(p.r[29].wrapping_add(0x00000048), p.r[18]);
-                p.w32(p.r[29].wrapping_add(0x00000044), p.r[17]);
-                p.r[31] = 0x801163EC;
-                p.w32(p.r[29].wrapping_add(0x00000040), p.r[16]);
-                p.pc = 0x8015531C;
-                return;
+            0x80127398 => {
+                cyc += 27;
+                p.r[29] = p.r[29].wrapping_add(0xFFFFFFE8);
+                p.r[2] = 0x00000014;
+                p.r[1] = 0x80190000;
+                p.w16_ram(0x6436F, 16, p.r[2] as u16);
+                p.r[2] = 0x00000032;
+                p.r[1] = 0x80190000;
+                p.w16_ram(0x64370, 0, p.r[2] as u16);
+                p.r[2] = 0xFFFFB848;
+                p.r[1] = 0x80190000;
+                p.w32_ram(0x64372, p.r[2]);
+                p.r[2] = 0x000032F0;
+                p.r[1] = 0x80190000;
+                p.w32_ram(0x64373, p.r[2]);
+                p.r[2] = 0x00000730;
+                p.w32(p.r[29].wrapping_add(0x00000010), p.r[31]);
+                p.r[1] = 0x80190000;
+                p.w8_ram(0x6436E, 0, 0u32 as u8);
+                p.r[1] = 0x80190000;
+                p.w8_ram(0x6436E, 8, 0u32 as u8);
+                p.r[1] = 0x80190000;
+                p.w16_ram(0x6436F, 0, 0u32 as u16);
+                p.r[1] = 0x80190000;
+                p.w32_ram(0x64371, p.r[4]);
+                p.r[1] = 0x80190000;
+                p.w32_ram(0x64374, p.r[2]);
+                p.r[31] = 0x80127404;
+                p.cycles = cyc; p.pc = 0x80138888; return;
             }
-            _ => { if !ran { p.on_uncompiled(); } return; }
-        }
-        ran = true;
-    }
-}
-
-pub fn f_801163ec(p: &mut Psx) {
-    let mut ran = false;
-    loop {
-        match p.pc {
-            0x801163EC => {
-                p.cycles += 8;
-                p.r[3] = p.r32(p.r[28].wrapping_add(0x00000594));
-                p.r[4] = p.r8(p.r[28].wrapping_add(0x00000584)) as u32;
-                p.r[2] = p.r[2] << 16;
-                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
-                p.r[2] = p.r[3].wrapping_add(p.r[2]);
-                p.w32(p.r[28].wrapping_add(0x00000594), p.r[2]);
-                let b_taken = p.r[4] == 0u32;
-                p.r[2] = if (p.r[2] as i32) < 361 { 1 } else { 0 };
-                p.pc = if b_taken { 0x80116418 } else { 0x8011640C };
-            }
-            0x8011640C => {
-                p.cycles += 3;
-                p.r[19] = p.r32(p.r[28].wrapping_add(0x00000588));
-                p.pc = 0x80116704;
-                return;
-            }
-            0x80116418 => {
-                p.cycles += 2;
-                let b_taken = p.r[2] != 0u32;
-                p.pc = if b_taken { 0x80116704 } else { 0x80116420 };
-                if b_taken { return; }
-            }
-            0x80116420 => {
-                p.cycles += 5;
-                p.r[3] = p.r32(p.r[28].wrapping_add(0x00000590));
-                                p.r[2] = if (p.r[3] as i32) < 6 { 1 } else { 0 };
+            0x80127404 => {
+                cyc += 3;
+                p.r[2] = p.r[2] & 0x1;
                 let b_taken = p.r[2] == 0u32;
-                p.r[2] = 0u32.wrapping_add(0u32);
-                p.pc = if b_taken { 0x8011643C } else { 0x80116434 };
+                cur_pc = if b_taken { 0x80127420 } else { 0x80127410 };
             }
-            0x80116434 => {
-                p.cycles += 2;
-                p.r[23] = 0u32 | 0x6;
-                p.pc = 0x80116480;
+            0x80127410 => {
+                cyc += 2;
+                p.r[31] = 0x80127418;
+                p.cycles = cyc; p.pc = 0x80138888; return;
             }
-            0x8011643C => {
-                p.cycles += 3;
-                p.r[2] = if (p.r[3] as i32) < 18 { 1 } else { 0 };
-                let b_taken = p.r[2] == 0u32;
-                p.r[2] = 0u32 | 0x6;
-                p.pc = if b_taken { 0x80116450 } else { 0x80116448 };
+            0x80127418 => {
+                cyc += 2;
+                cur_pc = 0x8012742C;
             }
-            0x80116448 => {
-                p.cycles += 2;
-                p.r[23] = 0u32 | 0x12;
-                p.pc = 0x80116480;
+            0x80127420 => {
+                cyc += 2;
+                p.r[31] = 0x80127428;
+                p.cycles = cyc; p.pc = 0x80138888; return;
             }
-            0x80116450 => {
-                p.cycles += 3;
-                p.r[2] = if (p.r[3] as i32) < 25 { 1 } else { 0 };
-                let b_taken = p.r[2] == 0u32;
-                p.r[2] = 0u32 | 0x12;
-                p.pc = if b_taken { 0x80116464 } else { 0x8011645C };
-            }
-            0x8011645C => {
-                p.cycles += 2;
-                p.r[23] = 0u32 | 0x19;
-                p.pc = 0x80116480;
-            }
-            0x80116464 => {
-                p.cycles += 3;
-                p.r[2] = if (p.r[3] as i32) < 29 { 1 } else { 0 };
-                let b_taken = p.r[2] == 0u32;
-                p.r[2] = 0u32 | 0x19;
-                p.pc = if b_taken { 0x80116478 } else { 0x80116470 };
-            }
-            0x80116470 => {
-                p.cycles += 2;
-                p.r[23] = 0u32 | 0x1D;
-                p.pc = 0x80116480;
-            }
-            0x80116478 => {
-                p.cycles += 2;
-                p.r[2] = 0u32 | 0x1;
-                p.r[23] = 0u32.wrapping_add(0u32);
-                p.pc = 0x80116480;
-            }
-            0x80116480 => {
-                p.cycles += 4;
-                p.r[17] = p.r[2].wrapping_add(0u32);
-                p.r[2] = if (p.r[17] as i32) < (p.r[23] as i32) { 1 } else { 0 };
-                let b_taken = p.r[2] == 0u32;
-                p.r[20] = 0u32.wrapping_add(0u32);
-                p.pc = if b_taken { 0x80116704 } else { 0x80116490 };
-                if b_taken { return; }
-            }
-            0x80116490 => {
-                p.cycles += 13;
-                p.r[2] = p.r[17] << 3;
-                p.r[2] = p.r[2].wrapping_add(p.r[17]);
-                p.r[21] = p.r[2] << 2;
-                p.r[8] = 0x801B0000;
-                p.r[8] = p.r[8].wrapping_add(0xFFFF99F8);
-                p.r[3] = p.r[8].wrapping_add(0x0000008C);
-                p.r[2] = p.r[17] << 2;
-                p.r[2] = p.r[2].wrapping_add(p.r[3]);
-                p.w32(p.r[29].wrapping_add(0x00000030), p.r[2]);
-                p.r[2] = p.r[17] << 1;
-                p.r[2] = p.r[2].wrapping_add(p.r[17]);
-                p.r[2] = p.r[2] << 2;
-                p.w32(p.r[29].wrapping_add(0x00000038), p.r[2]);
-                p.pc = 0x801164C4;
-            }
-            0x801164C4 => {
-                p.cycles += 6;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[21]);
-                p.r[2] = p.r8(p.r[1].wrapping_add(0x00007460)) as u32;
-                                let b_taken = p.r[2] == 0u32;
-                p.pc = if b_taken { 0x801166D0 } else { 0x801164DC };
-                if b_taken { return; }
-            }
-            0x801164DC => {
-                p.cycles += 2;
-                p.r[31] = 0x801164E4;
-                p.r[18] = 0u32.wrapping_add(0u32);
-                p.pc = 0x8011CEDC;
-                return;
-            }
-            0x801164E4 => {
-                p.cycles += 3;
-                p.r[30] = p.r[2].wrapping_add(0u32);
-                let b_taken = (p.r[30] as i32) <= 0;
-                p.r[2] = p.r[20] & 0xFF;
-                p.pc = if b_taken { 0x801166D0 } else { 0x801164F0 };
-                if b_taken { return; }
-            }
-            0x801164F0 => {
-                p.cycles += 2;
-                let b_taken = p.r[2] != 0u32;
-                p.r[9] = p.r[17] << 2;
-                p.pc = if b_taken { 0x801166D0 } else { 0x801164F8 };
-                if b_taken { return; }
-            }
-            0x801164F8 => {
-                p.cycles += 4;
-                p.r[22] = p.r32(p.r[29].wrapping_add(0x00000038));
-                p.r[8] = p.r32(p.r[29].wrapping_add(0x00000030));
-                p.w32(p.r[29].wrapping_add(0x00000018), p.r[9]);
-                p.w32(p.r[29].wrapping_add(0x00000020), p.r[8]);
-                p.pc = 0x80116508;
-            }
-            0x80116508 => {
-                p.cycles += 2;
-                p.r[31] = 0x80116510;
-                p.r[4] = p.r[18].wrapping_add(0u32);
-                p.pc = 0x8011CEE8;
-                return;
-            }
-            _ => { if !ran { p.on_uncompiled(); } return; }
-        }
-        ran = true;
-    }
-}
-
-pub fn f_80116510(p: &mut Psx) {
-    let mut ran = false;
-    loop {
-        match p.pc {
-            0x80116510 => {
-                p.cycles += 5;
-                p.r[3] = p.r32(p.r[28].wrapping_add(0x00000594));
-                                p.r[3] = if (p.r[3] as i32) < 781 { 1 } else { 0 };
-                let b_taken = p.r[3] != 0u32;
-                p.r[16] = p.r[2].wrapping_add(0u32);
-                p.pc = if b_taken { 0x801165F4 } else { 0x80116524 };
-            }
-            0x80116524 => {
-                p.cycles += 26;
-                p.r[9] = p.r32(p.r[29].wrapping_add(0x00000018));
-                p.r[8] = 0x801B0000;
-                p.r[8] = p.r[8].wrapping_add(0xFFFF99F8);
-                p.r[2] = p.r[9].wrapping_add(p.r[8]);
-                p.r[2] = p.r32(p.r[2].wrapping_add(0x00000000));
-                p.r[1] = 0x801B0000;
-                p.r[1] = p.r[1].wrapping_add(p.r[22]);
-                p.r[4] = p.r32(p.r[1].wrapping_add(0xFFFF9854));
-                p.r[9] = p.r32(p.r[29].wrapping_add(0x00000020));
-                p.r[5] = p.r32(p.r[16].wrapping_add(0x000006FC));
-                p.r[3] = p.r[2] >> 31;
-                p.r[2] = p.r[2].wrapping_add(p.r[3]);
-                p.r[3] = p.r32(p.r[9].wrapping_add(0x00000000));
-                p.r[2] = ((p.r[2] as i32) >> 1) as u32;
-                p.r[4] = p.r[4].wrapping_add(p.r[2]);
-                p.r[4] = p.r[4].wrapping_sub(p.r[5]);
-                p.r[1] = 0x801B0000;
-                p.r[1] = p.r[1].wrapping_add(p.r[22]);
-                p.r[5] = p.r32(p.r[1].wrapping_add(0xFFFF9858));
-                p.r[6] = p.r32(p.r[16].wrapping_add(0x00000700));
-                p.r[2] = p.r[3] >> 31;
-                p.r[3] = p.r[3].wrapping_add(p.r[2]);
-                p.r[3] = ((p.r[3] as i32) >> 1) as u32;
-                p.r[5] = p.r[5].wrapping_add(p.r[3]);
-                p.r[31] = 0x8011658C;
-                p.r[5] = p.r[5].wrapping_sub(p.r[6]);
-                p.pc = 0x80140E04;
-                return;
-            }
-            0x8011658C => {
-                p.cycles += 5;
-                p.r[3] = p.r32(p.r[16].wrapping_add(0x00000710));
-                p.r[4] = p.r[29].wrapping_add(0x00000010);
-                p.r[2] = p.r[2].wrapping_sub(p.r[3]);
-                p.r[31] = 0x801165A0;
-                p.w32(p.r[29].wrapping_add(0x00000010), p.r[2]);
-                p.pc = 0x80156ABC;
-                return;
-            }
-            0x801165A0 => {
-                p.cycles += 4;
-                p.r[2] = p.r32(p.r[29].wrapping_add(0x00000010));
-                                let b_taken = (p.r[2] as i32) >= 0;
-                p.pc = if b_taken { 0x801165B4 } else { 0x801165B0 };
-            }
-            0x801165B0 => {
-                p.cycles += 1;
+            0x80127428 => {
+                cyc += 1;
                 p.r[2] = 0u32.wrapping_sub(p.r[2]);
-                p.pc = 0x801165B4;
+                cur_pc = 0x8012742C;
             }
-            0x801165B4 => {
-                p.cycles += 3;
-                p.r[2] = if (p.r[2] as i32) < 227 { 1 } else { 0 };
-                let b_taken = p.r[2] != 0u32;
-                p.pc = if b_taken { 0x80116654 } else { 0x801165C0 };
-            }
-            0x801165C0 => {
-                p.cycles += 5;
-                p.r[2] = p.r32(p.r[28].wrapping_add(0x00000594));
-                                p.r[2] = if (p.r[2] as i32) < 1081 { 1 } else { 0 };
-                let b_taken = p.r[2] != 0u32;
-                p.pc = if b_taken { 0x80116658 } else { 0x801165D4 };
-            }
-            0x801165D4 => {
-                p.cycles += 2;
-                p.r[31] = 0x801165DC;
-                p.pc = 0x80138888;
-                return;
-            }
-            0x801165DC => {
-                p.cycles += 4;
-                p.r[2] = p.r[2] & 0x3;
-                p.r[3] = 0u32 | 0x1;
-                let b_taken = p.r[2] != p.r[3];
-                p.r[16] = p.r[20] & 0xFF;
-                p.pc = if b_taken { 0x8011665C } else { 0x801165EC };
-            }
-            0x801165EC => {
-                p.cycles += 2;
-                p.r[20] = 0u32 | 0x1;
-                p.pc = 0x80116658;
-            }
-            0x801165F4 => {
-                p.cycles += 6;
-                p.r[2] = p.r16(p.r[16].wrapping_add(0x000005CC)) as u32;
-                                p.r[2] = p.r[2] << 16;
-                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
-                let b_taken = p.r[2] != p.r[17];
-                p.pc = if b_taken { 0x80116658 } else { 0x8011660C };
-            }
-            0x8011660C => {
-                p.cycles += 6;
-                p.r[2] = p.r16(p.r[16].wrapping_add(0x00000614)) as u32;
-                                p.r[2] = p.r[2] << 16;
-                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
-                let b_taken = p.r[2] != p.r[17];
-                p.pc = if b_taken { 0x80116658 } else { 0x80116624 };
-            }
-            0x80116624 => {
-                p.cycles += 6;
-                p.r[2] = p.r16(p.r[16].wrapping_add(0x0000065C)) as u32;
-                                p.r[2] = p.r[2] << 16;
-                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
-                let b_taken = p.r[2] != p.r[17];
-                p.pc = if b_taken { 0x80116658 } else { 0x8011663C };
-            }
-            0x8011663C => {
-                p.cycles += 6;
-                p.r[2] = p.r16(p.r[16].wrapping_add(0x000006A4)) as u32;
-                                p.r[2] = p.r[2] << 16;
-                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
-                let b_taken = p.r[2] != p.r[17];
-                p.r[16] = p.r[20] & 0xFF;
-                p.pc = if b_taken { 0x8011665C } else { 0x80116654 };
-            }
-            0x80116654 => {
-                p.cycles += 1;
-                p.r[20] = 0u32 | 0x1;
-                p.pc = 0x80116658;
-            }
-            0x80116658 => {
-                p.cycles += 1;
-                p.r[16] = p.r[20] & 0xFF;
-                p.pc = 0x8011665C;
-            }
-            0x8011665C => {
-                p.cycles += 2;
-                let b_taken = p.r[16] == 0u32;
-                p.r[3] = 0u32 | 0x1;
-                p.pc = if b_taken { 0x801166B8 } else { 0x80116664 };
-                if b_taken { return; }
-            }
-            0x80116664 => {
-                p.cycles += 14;
-                p.r[19] = p.r[17].wrapping_add(0u32);
-                p.r[2] = 0u32.wrapping_add(0xFFFFFE20);
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[21]);
-                p.w8(p.r[1].wrapping_add(0x00007462), p.r[3] as u8);
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[21]);
-                p.w32(p.r[1].wrapping_add(0x00007450), p.r[2]);
-                p.w8(p.r[28].wrapping_add(0x00000584), p.r[3] as u8);
-                p.w32(p.r[28].wrapping_add(0x00000588), p.r[17]);
-                p.w32(p.r[28].wrapping_add(0x00000594), 0u32);
-                p.w32(p.r[28].wrapping_add(0x0000059C), 0u32);
-                p.r[31] = 0x8011669C;
-                p.r[4] = p.r[19].wrapping_add(0u32);
-                p.pc = 0x800F2288;
-                return;
-            }
-            0x8011669C => {
-                p.cycles += 5;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[21]);
-                p.r[5] = p.r32(p.r[1].wrapping_add(0x0000745C));
-                p.r[31] = 0x801166B0;
-                p.r[4] = p.r[19].wrapping_add(0u32);
-                p.pc = 0x800F2420;
-                return;
-            }
-            0x801166B0 => {
-                p.cycles += 2;
-                p.r[31] = 0x801166B8;
-                p.r[4] = p.r[19].wrapping_add(0u32);
-                p.pc = 0x80116F30;
-                return;
-            }
-            _ => { if !ran { p.on_uncompiled(); } return; }
-        }
-        ran = true;
-    }
-}
-
-pub fn f_801166b8(p: &mut Psx) {
-    let mut ran = false;
-    loop {
-        match p.pc {
-            0x801166B8 => {
-                p.cycles += 4;
-                p.r[18] = p.r[18].wrapping_add(0x00000001);
-                p.r[2] = if (p.r[18] as i32) < (p.r[30] as i32) { 1 } else { 0 };
-                let b_taken = p.r[2] == 0u32;
-                p.pc = if b_taken { 0x801166D0 } else { 0x801166C8 };
-            }
-            0x801166C8 => {
-                p.cycles += 2;
-                let b_taken = p.r[16] == 0u32;
-                p.pc = if b_taken { 0x80116508 } else { 0x801166D0 };
-                if b_taken { return; }
-            }
-            0x801166D0 => {
-                p.cycles += 10;
-                p.r[21] = p.r[21].wrapping_add(0x00000024);
-                p.r[8] = p.r32(p.r[29].wrapping_add(0x00000030));
-                p.r[9] = p.r32(p.r[29].wrapping_add(0x00000038));
-                p.r[17] = p.r[17].wrapping_add(0x00000001);
-                p.r[2] = if (p.r[17] as i32) < (p.r[23] as i32) { 1 } else { 0 };
-                p.r[8] = p.r[8].wrapping_add(0x00000004);
-                p.r[9] = p.r[9].wrapping_add(0x0000000C);
-                p.w32(p.r[29].wrapping_add(0x00000030), p.r[8]);
-                let b_taken = p.r[2] == 0u32;
-                p.w32(p.r[29].wrapping_add(0x00000038), p.r[9]);
-                p.pc = if b_taken { 0x80116704 } else { 0x801166F8 };
-            }
-            0x801166F8 => {
-                p.cycles += 3;
-                p.r[2] = p.r[20] & 0xFF;
-                let b_taken = p.r[2] == 0u32;
-                p.pc = if b_taken { 0x801164C4 } else { 0x80116704 };
-                if b_taken { return; }
-            }
-            0x80116704 => {
-                p.cycles += 2;
-                let b_taken = (p.r[19] as i32) < 0;
-                p.r[2] = p.r[19] << 3;
-                p.pc = if b_taken { 0x80116B18 } else { 0x8011670C };
-                if b_taken { return; }
-            }
-            0x8011670C => {
-                p.cycles += 8;
-                p.r[2] = p.r[2].wrapping_add(p.r[19]);
-                p.r[16] = p.r[2] << 2;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.r[2] = p.r8(p.r[1].wrapping_add(0x00007461)) as u32;
-                                let b_taken = p.r[2] == 0u32;
-                p.pc = if b_taken { 0x801168D4 } else { 0x8011672C };
-                if b_taken { return; }
-            }
-            0x8011672C => {
-                p.cycles += 5;
-                p.r[2] = p.r32(p.r[28].wrapping_add(0x00000594));
-                                p.r[2] = if (p.r[2] as i32) < 600 { 1 } else { 0 };
-                let b_taken = p.r[2] == 0u32;
-                p.pc = if b_taken { 0x80116748 } else { 0x80116740 };
-            }
-            0x80116740 => {
-                p.cycles += 2;
-                p.r[31] = 0x80116748;
-                p.r[4] = p.r[19].wrapping_add(0u32);
-                p.pc = 0x80116FF8;
-                return;
-            }
-            0x80116748 => {
-                p.cycles += 6;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.r[2] = p.r32(p.r[1].wrapping_add(0x00007450));
-                                let b_taken = (p.r[2] as i32) <= 0;
-                p.pc = if b_taken { 0x801167C0 } else { 0x80116760 };
-            }
-            0x80116760 => {
-                p.cycles += 2;
-                p.r[31] = 0x80116768;
-                p.pc = 0x8015531C;
-                return;
-            }
-            0x80116768 => {
-                p.cycles += 15;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.r[4] = p.r32(p.r[1].wrapping_add(0x00007450));
-                p.r[2] = p.r[2] << 16;
-                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
-                p.r[3] = p.r[4] << 1;
-                p.r[3] = 0u32.wrapping_sub(p.r[3]);
-                p.op_mult(p.r[2], p.r[3]);
-                p.r[3] = p.lo;
-                                                p.op_mult(p.r[3], p.r[4]);
-                p.r[2] = p.lo;
+            0x8012742C => {
+                cyc += 2;
                 let b_taken = (p.r[2] as i32) >= 0;
-                p.pc = if b_taken { 0x801167A8 } else { 0x801167A4 };
+                cur_pc = if b_taken { 0x80127438 } else { 0x80127434 };
             }
-            0x801167A4 => {
-                p.cycles += 1;
-                p.r[2] = p.r[2].wrapping_add(0x0000000F);
-                p.pc = 0x801167A8;
+            0x80127434 => {
+                cyc += 1;
+                p.r[2] = p.r[2].wrapping_add(0x00000007);
+                cur_pc = 0x80127438;
             }
-            0x801167A8 => {
-                p.cycles += 6;
-                p.r[2] = ((p.r[2] as i32) >> 4) as u32;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.w32(p.r[1].wrapping_add(0x0000744C), p.r[2]);
-                p.r[17] = 0u32.wrapping_add(0xFFFFFFFF);
-                p.pc = 0x801167D0;
+            0x80127438 => {
+                cyc += 5;
+                p.r[2] = ((p.r[2] as i32) >> 3) as u32;
+                p.r[1] = 0x80190000;
+                p.w16_ram(0x64375, 0, p.r[2] as u16);
+                p.r[31] = 0x8012744C;
+                p.cycles = cyc; p.pc = 0x80138888; return;
             }
-            0x801167C0 => {
-                p.cycles += 4;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.w32(p.r[1].wrapping_add(0x0000744C), 0u32);
-                p.r[17] = 0u32.wrapping_add(0u32);
-                p.pc = 0x801167D0;
+            0x8012744C => {
+                cyc += 3;
+                p.r[2] = p.r[2] & 0x1;
+                let b_taken = p.r[2] == 0u32;
+                cur_pc = if b_taken { 0x80127468 } else { 0x80127458 };
             }
-            0x801167D0 => {
-                p.cycles += 9;
-                p.r[2] = p.r[19] << 3;
-                p.r[2] = p.r[2].wrapping_add(p.r[19]);
-                p.r[16] = p.r[2] << 2;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.r[2] = p.r32(p.r[1].wrapping_add(0x0000744C));
-                                let b_taken = (p.r[2] as i32) >= 0;
-                p.pc = if b_taken { 0x801167F8 } else { 0x801167F4 };
+            0x80127458 => {
+                cyc += 2;
+                p.r[31] = 0x80127460;
+                p.cycles = cyc; p.pc = 0x80138888; return;
             }
-            0x801167F4 => {
-                p.cycles += 1;
-                p.r[2] = p.r[2].wrapping_add(0x0000001F);
-                p.pc = 0x801167F8;
+            0x80127460 => {
+                cyc += 2;
+                p.cycles = cyc; p.pc = 0x80127474; return;
             }
-            0x801167F8 => {
-                p.cycles += 3;
-                p.r[2] = ((p.r[2] as i32) >> 5) as u32;
-                p.r[31] = 0x80116804;
-                p.r[17] = p.r[17].wrapping_add(p.r[2]);
-                p.pc = 0x8015531C;
-                return;
+            0x80127468 => {
+                cyc += 2;
+                p.r[31] = 0x80127470;
+                p.cycles = cyc; p.pc = 0x80138888; return;
             }
-            0x80116804 => {
-                p.cycles += 6;
-                p.r[2] = p.r[2] << 16;
-                p.r[2] = ((p.r[2] as i32) >> 11) as u32;
+            _ => { p.cycles = cyc; p.pc = cur_pc; if !ran { p.on_uncompiled(); } return; }
+        }
+        ran = true;
+    }
+}
+
+pub fn f_80127470(p: &mut Psx) {
+    let mut cur_pc = p.pc;
+    let mut cyc = p.cycles;
+    let mut ran = false;
+    loop {
+        match cur_pc {
+            0x80127470 => {
+                cyc += 1;
                 p.r[2] = 0u32.wrapping_sub(p.r[2]);
-                p.r[2] = if (p.r[2] as i32) < (p.r[17] as i32) { 1 } else { 0 };
-                let b_taken = p.r[2] == 0u32;
-                p.pc = if b_taken { 0x80116848 } else { 0x8011681C };
-                if b_taken { return; }
+                cur_pc = 0x80127474;
             }
-            0x8011681C => {
-                p.cycles += 2;
-                p.r[31] = 0x80116824;
-                p.pc = 0x8015531C;
-                return;
+            0x80127474 => {
+                cyc += 2;
+                let b_taken = (p.r[2] as i32) >= 0;
+                cur_pc = if b_taken { 0x80127480 } else { 0x8012747C };
             }
-            0x80116824 => {
-                p.cycles += 9;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.r[3] = p.r32(p.r[1].wrapping_add(0x00007450));
-                p.r[2] = p.r[2] << 16;
-                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
-                p.r[3] = p.r[3].wrapping_add(p.r[2]);
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.w32(p.r[1].wrapping_add(0x00007450), p.r[3]);
-                p.pc = 0x80116848;
-                return;
+            0x8012747C => {
+                cyc += 1;
+                p.r[2] = p.r[2].wrapping_add(0x00000007);
+                cur_pc = 0x80127480;
             }
-            _ => { if !ran { p.on_uncompiled(); } return; }
-        }
-        ran = true;
-    }
-}
-
-pub fn f_80116848(p: &mut Psx) {
-    let mut ran = false;
-    loop {
-        match p.pc {
-            0x80116848 => {
-                p.cycles += 5;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.w32(p.r[1].wrapping_add(0x0000744C), p.r[17]);
-                p.r[31] = 0x8011685C;
-                p.r[4] = p.r[19].wrapping_add(0u32);
-                p.pc = 0x80116B4C;
-                return;
+            0x80127480 => {
+                cyc += 16;
+                p.r[2] = ((p.r[2] as i32) >> 3) as u32;
+                p.r[1] = 0x80190000;
+                p.w16_ram(0x64375, 16, p.r[2] as u16);
+                p.r[2] = 0x00000FFF;
+                p.r[1] = 0x80190000;
+                p.w16_ram(0x64376, 0, p.r[2] as u16);
+                p.r[1] = 0x80190000;
+                p.w16_ram(0x64377, 0, 0u32 as u16);
+                p.r[1] = 0x80190000;
+                p.w16_ram(0x64377, 16, 0u32 as u16);
+                p.r[1] = 0x80190000;
+                p.w16_ram(0x64378, 0, 0u32 as u16);
+                p.r[31] = p.r32(p.r[29].wrapping_add(0x00000010));
+                p.r[29] = p.r[29].wrapping_add(0x00000018);
+                let j_tgt = p.r[31];
+                p.cycles = cyc; p.pc = j_tgt; return;
             }
-            0x8011685C => {
-                p.cycles += 5;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.r[5] = p.r32(p.r[1].wrapping_add(0x0000744C));
-                p.r[31] = 0x80116870;
-                p.r[4] = p.r[19].wrapping_add(0u32);
-                p.pc = 0x800F25F4;
-                return;
-            }
-            0x80116870 => {
-                p.cycles += 9;
-                p.r[2] = p.r[19] << 1;
-                p.r[2] = p.r[2].wrapping_add(p.r[19]);
-                p.r[2] = p.r[2] << 2;
-                p.r[1] = 0x801B0000;
-                p.r[1] = p.r[1].wrapping_add(p.r[2]);
-                p.r[2] = p.r32(p.r[1].wrapping_add(0xFFFF985C));
-                                let b_taken = (p.r[2] as i32) >= 0;
-                p.pc = if b_taken { 0x80116B18 } else { 0x80116894 };
-                if b_taken { return; }
-            }
-            0x80116894 => {
-                p.cycles += 14;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.w8(p.r[1].wrapping_add(0x00007460), 0u32 as u8);
-                p.r[2] = p.r32(p.r[28].wrapping_add(0x00000590));
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.r[3] = p.r32(p.r[1].wrapping_add(0x00007458));
-                p.w8(p.r[28].wrapping_add(0x00000584), 0u32 as u8);
-                p.w32(p.r[28].wrapping_add(0x00000594), 0u32);
-                p.w32(p.r[28].wrapping_add(0x0000059C), 0u32);
-                p.r[2] = p.r[2].wrapping_add(p.r[3]);
-                p.w32(p.r[28].wrapping_add(0x00000590), p.r[2]);
-                p.r[31] = 0x801168CC;
-                p.r[4] = p.r[19].wrapping_add(0u32);
-                p.pc = 0x80116D94;
-                return;
-            }
-            0x801168CC => {
-                p.cycles += 2;
-                p.pc = 0x80116B18;
-                return;
-            }
-            0x801168D4 => {
-                p.cycles += 6;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.r[2] = p.r8(p.r[1].wrapping_add(0x00007462)) as u32;
+            0x801274C0 => {
+                cyc += 10;
+                p.r[29] = p.r[29].wrapping_add(0xFFFFFFC8);
+                p.w32(p.r[29].wrapping_add(0x0000002C), p.r[17]);
+                p.r[17] = 0x80190000;
+                p.r[17] = 0x80190DB8;
+                p.w32(p.r[29].wrapping_add(0x00000030), p.r[31]);
+                p.w32(p.r[29].wrapping_add(0x00000028), p.r[16]);
+                p.r[2] = (p.ram[0x6436E] as i8 as i32) as u32;
                                 let b_taken = p.r[2] == 0u32;
-                p.r[2] = 0u32.wrapping_add(0xFFFFFE20);
-                p.pc = if b_taken { 0x80116B18 } else { 0x801168EC };
-                if b_taken { return; }
+                if b_taken { p.cycles = cyc; p.pc = 0x80127734; return; }
+                cur_pc = 0x801274E8;
             }
-            0x801168EC => {
-                p.cycles += 6;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.r[3] = p.r32(p.r[1].wrapping_add(0x00007450));
-                                let b_taken = p.r[3] == p.r[2];
-                p.r[2] = p.r[3].wrapping_add(0x00000167);
-                p.pc = if b_taken { 0x80116930 } else { 0x80116904 };
+            0x801274E8 => {
+                cyc += 5;
+                p.r[2] = 0x80190000;
+                p.r[2] = ((p.ram[0x6436E] >> 8) as i8 as i32) as u32;
+                                let b_taken = p.r[2] != 0u32;
+                p.r[3] = 0x00000001;
+                if b_taken { p.cycles = cyc; p.pc = 0x80127734; return; }
+                cur_pc = 0x801274FC;
             }
-            0x80116904 => {
-                p.cycles += 3;
-                p.r[2] = if p.r[2] < 0x00000004 { 1 } else { 0 };
-                let b_taken = p.r[2] != 0u32;
-                p.r[2] = p.r[3].wrapping_add(0x000000EF);
-                p.pc = if b_taken { 0x80116930 } else { 0x80116910 };
-            }
-            0x80116910 => {
-                p.cycles += 3;
-                p.r[2] = if p.r[2] < 0x00000004 { 1 } else { 0 };
-                let b_taken = p.r[2] != 0u32;
-                p.r[2] = p.r[3].wrapping_add(0x00000077);
-                p.pc = if b_taken { 0x80116930 } else { 0x8011691C };
-            }
-            0x8011691C => {
-                p.cycles += 3;
-                p.r[2] = if p.r[2] < 0x00000004 { 1 } else { 0 };
-                let b_taken = p.r[2] != 0u32;
-                p.r[2] = if (p.r[3] as i32) < -9 { 1 } else { 0 };
-                p.pc = if b_taken { 0x80116930 } else { 0x80116928 };
-            }
-            0x80116928 => {
-                p.cycles += 2;
-                let b_taken = p.r[2] != 0u32;
-                p.r[2] = p.r[19] << 3;
-                p.pc = if b_taken { 0x801169AC } else { 0x80116930 };
-            }
-            0x80116930 => {
-                p.cycles += 2;
-                p.r[31] = 0x80116938;
-                p.pc = 0x800D1C18;
-                return;
-            }
-            0x80116938 => {
-                p.cycles += 2;
-                let b_taken = p.r[2] != 0u32;
-                p.r[4] = p.r[19] << 1;
-                p.pc = if b_taken { 0x80116960 } else { 0x80116940 };
-            }
-            0x80116940 => {
-                p.cycles += 6;
-                p.r[4] = p.r[4].wrapping_add(p.r[19]);
-                p.r[4] = p.r[4] << 2;
-                p.r[2] = 0x801B0000;
-                p.r[2] = p.r[2].wrapping_add(0xFFFF9854);
-                p.r[31] = 0x80116958;
-                p.r[4] = p.r[4].wrapping_add(p.r[2]);
-                p.pc = 0x800D3550;
-                return;
-            }
-            0x80116958 => {
-                p.cycles += 2;
-                p.pc = 0x8011697C;
-            }
-            0x80116960 => {
-                p.cycles += 7;
-                p.r[4] = p.r[4].wrapping_add(p.r[19]);
-                p.r[4] = p.r[4] << 2;
-                p.r[2] = 0x801B0000;
-                p.r[2] = p.r[2].wrapping_add(0xFFFF9854);
-                p.r[4] = p.r[4].wrapping_add(p.r[2]);
-                p.r[31] = 0x8011697C;
-                p.r[5] = 0u32.wrapping_add(0xFFFFFFFF);
-                p.pc = 0x800D3570;
-                return;
-            }
-            0x8011697C => {
-                p.cycles += 2;
-                p.r[31] = 0x80116984;
-                p.pc = 0x800D3590;
-                return;
-            }
-            0x80116984 => {
-                p.cycles += 9;
-                p.r[3] = 0xAAAA0000;
-                p.r[3] = p.r[3] | 0xAAAB;
-                p.op_multu(p.r[2], p.r[3]);
-                p.r[4] = 0u32 | 0x1F;
-                p.r[6] = 0u32.wrapping_add(0u32);
-                p.r[7] = 0u32 | 0x63;
-                p.r[8] = p.hi;
-                p.r[31] = 0x801169A8;
-                p.r[5] = p.r[8] >> 1;
-                p.pc = 0x800D3334;
-                return;
-            }
-            0x801169A8 => {
-                p.cycles += 1;
-                p.r[2] = p.r[19] << 3;
-                p.pc = 0x801169AC;
-            }
-            0x801169AC => {
-                p.cycles += 9;
-                p.r[2] = p.r[2].wrapping_add(p.r[19]);
-                p.r[2] = p.r[2] << 2;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[2]);
-                p.r[3] = p.r32(p.r[1].wrapping_add(0x00007450));
-                                p.r[2] = if (p.r[3] as i32) < -360 { 1 } else { 0 };
-                let b_taken = p.r[2] == 0u32;
-                p.r[2] = if (p.r[3] as i32) < -240 { 1 } else { 0 };
-                p.pc = if b_taken { 0x801169E4 } else { 0x801169D0 };
-                return;
-            }
-            _ => { if !ran { p.on_uncompiled(); } return; }
-        }
-        ran = true;
-    }
-}
-
-pub fn f_801169d0(p: &mut Psx) {
-    let mut ran = false;
-    loop {
-        match p.pc {
-            0x801169D0 => {
-                p.cycles += 2;
-                p.r[31] = 0x801169D8;
-                p.pc = 0x80138888;
-                return;
-            }
-            0x801169D8 => {
-                p.cycles += 3;
-                p.r[2] = p.r[2] & 0x1F;
-                p.r[3] = 0u32 | 0x11;
-                p.pc = 0x80116A2C;
-            }
-            0x801169E4 => {
-                p.cycles += 2;
-                let b_taken = p.r[2] == 0u32;
-                p.r[2] = if (p.r[3] as i32) < -120 { 1 } else { 0 };
-                p.pc = if b_taken { 0x80116A00 } else { 0x801169EC };
-            }
-            0x801169EC => {
-                p.cycles += 2;
-                p.r[31] = 0x801169F4;
-                p.pc = 0x80138888;
-                return;
-            }
-            0x801169F4 => {
-                p.cycles += 3;
-                p.r[2] = p.r[2] & 0x3F;
-                p.r[3] = 0u32 | 0x1E;
-                p.pc = 0x80116A2C;
-            }
-            0x80116A00 => {
-                p.cycles += 2;
-                let b_taken = p.r[2] == 0u32;
-                p.pc = if b_taken { 0x80116A1C } else { 0x80116A08 };
-            }
-            0x80116A08 => {
-                p.cycles += 2;
-                p.r[31] = 0x80116A10;
-                p.pc = 0x80138888;
-                return;
-            }
-            0x80116A10 => {
-                p.cycles += 3;
-                p.r[2] = p.r[2] & 0x3F;
-                p.r[3] = 0u32 | 0x22;
-                p.pc = 0x80116A2C;
-            }
-            0x80116A1C => {
-                p.cycles += 2;
-                p.r[31] = 0x80116A24;
-                p.pc = 0x80138888;
-                return;
-            }
-            0x80116A24 => {
-                p.cycles += 2;
-                p.r[2] = p.r[2] & 0x3F;
-                p.r[3] = 0u32 | 0x1F;
-                p.pc = 0x80116A2C;
-            }
-            0x80116A2C => {
-                p.cycles += 11;
-                p.r[17] = p.r[3].wrapping_sub(p.r[2]);
-                p.r[2] = p.r[19] << 1;
-                p.r[2] = p.r[2].wrapping_add(p.r[19]);
-                p.r[2] = p.r[2] << 2;
-                p.r[1] = 0x801B0000;
-                p.r[1] = p.r[1].wrapping_add(p.r[2]);
-                p.r[3] = p.r32(p.r[1].wrapping_add(0xFFFF985C));
-                                p.r[2] = if (p.r[3] as i32) < 4921 { 1 } else { 0 };
-                let b_taken = p.r[2] != 0u32;
-                p.r[2] = if (p.r[3] as i32) < 4752 { 1 } else { 0 };
-                p.pc = if b_taken { 0x80116A60 } else { 0x80116A58 };
-            }
-            0x80116A58 => {
-                p.cycles += 2;
-                p.r[17] = 0u32.wrapping_add(0xFFFFFFD8);
-                p.pc = 0x80116A6C;
-            }
-            0x80116A60 => {
-                p.cycles += 2;
-                let b_taken = p.r[2] == 0u32;
-                p.r[2] = p.r[19] << 3;
-                p.pc = if b_taken { 0x80116A70 } else { 0x80116A68 };
-            }
-            0x80116A68 => {
-                p.cycles += 1;
-                p.r[17] = 0u32 | 0x28;
-                p.pc = 0x80116A6C;
-            }
-            0x80116A6C => {
-                p.cycles += 1;
-                p.r[2] = p.r[19] << 3;
-                p.pc = 0x80116A70;
-            }
-            0x80116A70 => {
-                p.cycles += 8;
-                p.r[2] = p.r[2].wrapping_add(p.r[19]);
-                p.r[16] = p.r[2] << 2;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.r[4] = p.r32(p.r[1].wrapping_add(0x0000744C));
-                p.r[5] = p.r[17].wrapping_add(0u32);
-                p.r[31] = 0x80116A90;
-                p.r[6] = 0u32 | 0x4B;
-                p.pc = 0x80156C70;
-                return;
-            }
-            0x80116A90 => {
-                p.cycles += 5;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.w32(p.r[1].wrapping_add(0x0000744C), p.r[2]);
-                p.r[31] = 0x80116AA4;
-                p.r[4] = p.r[19].wrapping_add(0u32);
-                p.pc = 0x80116B4C;
-                return;
-            }
-            0x80116AA4 => {
-                p.cycles += 5;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.r[5] = p.r32(p.r[1].wrapping_add(0x0000744C));
-                p.r[31] = 0x80116AB8;
-                p.r[4] = p.r[19].wrapping_add(0u32);
-                p.pc = 0x800F25F4;
-                return;
-            }
-            0x80116AB8 => {
-                p.cycles += 2;
-                p.r[31] = 0x80116AC0;
-                p.r[4] = p.r[19].wrapping_add(0u32);
-                p.pc = 0x80116FF8;
-                return;
-            }
-            0x80116AC0 => {
-                p.cycles += 2;
-                p.r[31] = 0x80116AC8;
-                p.pc = 0x8015531C;
-                return;
-            }
-            _ => { if !ran { p.on_uncompiled(); } return; }
-        }
-        ran = true;
-    }
-}
-
-pub fn f_80116ac8(p: &mut Psx) {
-    let mut ran = false;
-    loop {
-        match p.pc {
-            0x80116AC8 => {
-                p.cycles += 11;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.r[3] = p.r32(p.r[1].wrapping_add(0x00007450));
+            0x801274FC => {
+                cyc += 10;
+                p.r[2] = 0x80190000;
+                p.r[2] = p.ram[0x6436F] & 0xFFFF;
+                                p.r[2] = p.r[2].wrapping_add(0x00000001);
+                p.r[1] = 0x80190000;
+                p.w16_ram(0x6436F, 0, p.r[2] as u16);
                 p.r[2] = p.r[2] << 16;
                 p.r[2] = ((p.r[2] as i32) >> 16) as u32;
-                p.r[3] = p.r[3].wrapping_add(p.r[2]);
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.w32(p.r[1].wrapping_add(0x00007450), p.r[3]);
-                let b_taken = (p.r[3] as i32) < 0;
-                p.r[2] = 0u32 | 0x1;
-                p.pc = if b_taken { 0x80116B18 } else { 0x80116AF4 };
-            }
-            0x80116AF4 => {
-                p.cycles += 9;
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.w8(p.r[1].wrapping_add(0x00007462), 0u32 as u8);
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.w8(p.r[1].wrapping_add(0x00007461), p.r[2] as u8);
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[16]);
-                p.w32(p.r[1].wrapping_add(0x0000744C), 0u32);
-                p.pc = 0x80116B18;
-            }
-            0x80116B18 => {
-                p.cycles += 13;
-                p.r[31] = p.r32(p.r[29].wrapping_add(0x00000064));
-                p.r[30] = p.r32(p.r[29].wrapping_add(0x00000060));
-                p.r[23] = p.r32(p.r[29].wrapping_add(0x0000005C));
-                p.r[22] = p.r32(p.r[29].wrapping_add(0x00000058));
-                p.r[21] = p.r32(p.r[29].wrapping_add(0x00000054));
-                p.r[20] = p.r32(p.r[29].wrapping_add(0x00000050));
-                p.r[19] = p.r32(p.r[29].wrapping_add(0x0000004C));
-                p.r[18] = p.r32(p.r[29].wrapping_add(0x00000048));
-                p.r[17] = p.r32(p.r[29].wrapping_add(0x00000044));
-                p.r[16] = p.r32(p.r[29].wrapping_add(0x00000040));
-                p.r[29] = p.r[29].wrapping_add(0x00000068);
-                let j_tgt = p.r[31];
-                p.pc = j_tgt;
-                return;
-            }
-            0x80116B4C => {
-                p.cycles += 15;
-                p.r[29] = p.r[29].wrapping_add(0xFFFFFFD8);
-                p.r[8] = p.r[4].wrapping_add(0u32);
-                p.r[2] = p.r[8] << 3;
-                p.r[2] = p.r[2].wrapping_add(p.r[8]);
-                p.r[5] = p.r[2] << 2;
-                p.w32(p.r[29].wrapping_add(0x00000020), p.r[31]);
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[5]);
-                p.r[4] = p.r32(p.r[1].wrapping_add(0x00007448));
-                                p.r[2] = p.r8(p.r[4].wrapping_add(0x00000000)) as u32;
-                p.r[3] = 0u32 | 0x4;
-                p.r[2] = p.r[2] & 0xFF;
                 let b_taken = p.r[2] != p.r[3];
-                p.pc = if b_taken { 0x80116BAC } else { 0x80116B88 };
+                p.r[16] = p.r[17].wrapping_add(0x00000010);
+                cur_pc = if b_taken { 0x8012753C } else { 0x80127524 };
             }
-            0x80116B88 => {
-                p.cycles += 9;
-                p.r[2] = p.r32(p.r[4].wrapping_add(0x0000000C));
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[5]);
-                p.r[3] = p.r32(p.r[1].wrapping_add(0x0000744C));
-                                p.r[2] = p.r[2].wrapping_add(p.r[3]);
-                p.w32(p.r[4].wrapping_add(0x0000000C), p.r[2]);
-                p.r[4] = p.r[8] << 1;
-                p.pc = 0x80116BE0;
+            0x80127524 => {
+                cyc += 3;
+                p.r[4] = p.r[16];
+                p.r[31] = 0x80127530;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x80111888; return;
             }
-            0x80116BAC => {
-                p.cycles += 5;
-                p.r[2] = p.r8(p.r[4].wrapping_add(0x00000000)) as u32;
-                p.r[3] = 0u32 | 0x5;
-                p.r[2] = p.r[2] & 0xFF;
-                let b_taken = p.r[2] != p.r[3];
-                p.pc = if b_taken { 0x80116BDC } else { 0x80116BC0 };
+            0x80127530 => {
+                cyc += 3;
+                p.r[4] = p.r[16];
+                p.r[31] = 0x8012753C;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x8011223C; return;
             }
-            0x80116BC0 => {
-                p.cycles += 7;
-                p.r[2] = p.r32(p.r[4].wrapping_add(0x00000020));
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[5]);
-                p.r[3] = p.r32(p.r[1].wrapping_add(0x0000744C));
-                                p.r[2] = p.r[2].wrapping_add(p.r[3]);
-                p.w32(p.r[4].wrapping_add(0x00000020), p.r[2]);
-                p.pc = 0x80116BDC;
+            0x8012753C => {
+                cyc += 11;
+                p.r[2] = 0x80190000;
+                p.r[2] = p.ram[0x6436F] >> 16;
+                                p.r[3] = p.r[2].wrapping_add(0xFFFFFFFF);
+                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
+                p.r[2] = if (p.r[2] as i32) < 2 { 1 } else { 0 };
+                p.r[1] = 0x80190000;
+                p.w16_ram(0x6436F, 16, p.r[3] as u16);
+                let b_taken = p.r[2] == 0u32;
+                p.r[2] = 0x00000002;
+                cur_pc = if b_taken { 0x80127570 } else { 0x80127568 };
             }
-            0x80116BDC => {
-                p.cycles += 1;
-                p.r[4] = p.r[8] << 1;
-                p.pc = 0x80116BE0;
+            0x80127568 => {
+                cyc += 2;
+                p.r[1] = 0x80190000;
+                p.w16_ram(0x6436F, 16, p.r[2] as u16);
+                cur_pc = 0x80127570;
             }
-            0x80116BE0 => {
-                p.cycles += 19;
-                p.r[4] = p.r[4].wrapping_add(p.r[8]);
-                p.r[4] = p.r[4] << 2;
-                p.r[2] = p.r[8] << 3;
-                p.r[2] = p.r[2].wrapping_add(p.r[8]);
-                p.r[2] = p.r[2] << 2;
-                p.r[1] = 0x801B0000;
-                p.r[1] = p.r[1].wrapping_add(p.r[4]);
-                p.r[3] = p.r32(p.r[1].wrapping_add(0xFFFF985C));
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[2]);
-                p.r[2] = p.r32(p.r[1].wrapping_add(0x0000744C));
-                                p.r[3] = p.r[3].wrapping_add(p.r[2]);
-                p.r[2] = 0u32 | 0x6;
-                p.r[1] = 0x801B0000;
-                p.r[1] = p.r[1].wrapping_add(p.r[4]);
-                p.w32(p.r[1].wrapping_add(0xFFFF985C), p.r[3]);
-                let b_taken = p.r[8] != p.r[2];
-                p.r[2] = 0u32 | 0xD;
-                p.pc = if b_taken { 0x80116C6C } else { 0x80116C2C };
+            0x80127570 => {
+                cyc += 2;
+                p.r[31] = 0x80127578;
+                p.cycles = cyc; p.pc = 0x80138888; return;
             }
-            0x80116C2C => {
-                p.cycles += 16;
-                p.r[6] = 0x801B0000;
-                p.r[6] = p.r[6].wrapping_add(0xFFFF98B0);
-                p.r[2] = p.r32(p.r[6].wrapping_add(0x00000000));
-                p.r[4] = 0x80180000;
-                p.r[4] = p.r32(p.r[4].wrapping_add(0x00007548));
-                p.r[3] = 0x801B0000;
-                p.r[3] = p.r32(p.r[3].wrapping_add(0xFFFF98BC));
-                p.r[5] = 0x80180000;
-                p.r[5] = p.r32(p.r[5].wrapping_add(0x0000756C));
-                p.r[2] = p.r[2].wrapping_add(p.r[4]);
-                p.r[3] = p.r[3].wrapping_add(p.r[5]);
-                p.w32(p.r[6].wrapping_add(0x00000000), p.r[2]);
-                p.r[1] = 0x801B0000;
-                p.w32(p.r[1].wrapping_add(0xFFFF98BC), p.r[3]);
-                p.r[5] = p.r[8] << 1;
-                p.pc = 0x80116D04;
+            0x80127578 => {
+                cyc += 6;
+                p.r[3] = 0x80190000;
+                p.r[3] = ((p.ram[0x6436F] >> 16) as i16 as i32) as u32;
+                                p.op_div(p.r[2], p.r[3]);
+                let b_taken = p.r[3] != 0u32;
+                cur_pc = if b_taken { 0x80127594 } else { 0x80127590 };
             }
-            0x80116C6C => {
-                p.cycles += 2;
-                let b_taken = p.r[8] != p.r[2];
-                p.r[2] = 0u32 | 0x13;
-                p.pc = if b_taken { 0x80116C90 } else { 0x80116C74 };
+            0x80127590 => {
+                cyc += 1;
+                p.cycles = cyc; p.on_break(0x80127590); return;
             }
-            0x80116C74 => {
-                p.cycles += 7;
-                p.r[2] = 0x801B0000;
-                p.r[2] = p.r[2].wrapping_add(0xFFFF9904);
-                p.r[3] = p.r32(p.r[2].wrapping_add(0x00000000));
-                p.r[4] = 0x80180000;
-                p.r[4] = p.r32(p.r[4].wrapping_add(0x00007644));
-                p.r[3] = p.r[3].wrapping_add(p.r[4]);
-                p.pc = 0x80116CFC;
+            0x80127594 => {
+                cyc += 3;
+                p.r[1] = 0xFFFFFFFF;
+                let b_taken = p.r[3] != p.r[1];
+                p.r[1] = 0x80000000;
+                cur_pc = if b_taken { 0x801275AC } else { 0x801275A0 };
             }
-            0x80116C90 => {
-                p.cycles += 2;
-                let b_taken = p.r[8] != p.r[2];
-                p.r[2] = 0u32 | 0x16;
-                p.pc = if b_taken { 0x80116CB4 } else { 0x80116C98 };
+            0x801275A0 => {
+                cyc += 2;
+                let b_taken = p.r[2] != p.r[1];
+                cur_pc = if b_taken { 0x801275AC } else { 0x801275A8 };
             }
-            0x80116C98 => {
-                p.cycles += 7;
-                p.r[2] = 0x801B0000;
-                p.r[2] = p.r[2].wrapping_add(0xFFFF994C);
-                p.r[3] = p.r32(p.r[2].wrapping_add(0x00000000));
-                p.r[4] = 0x80180000;
-                p.r[4] = p.r32(p.r[4].wrapping_add(0x0000771C));
-                p.r[3] = p.r[3].wrapping_add(p.r[4]);
-                p.pc = 0x80116CFC;
+            0x801275A8 => {
+                cyc += 1;
+                p.cycles = cyc; p.on_break(0x801275A8); return;
             }
-            0x80116CB4 => {
-                p.cycles += 2;
-                let b_taken = p.r[8] != p.r[2];
-                p.r[2] = 0u32 | 0x1A;
-                p.pc = if b_taken { 0x80116CD8 } else { 0x80116CBC };
+            0x801275AC => {
+                cyc += 4;
+                p.r[3] = p.hi;
+                                let b_taken = p.r[3] != 0u32;
+                p.r[4] = p.r[17].wrapping_add(0x00000010);
+                if b_taken { p.cycles = cyc; p.pc = 0x80127610; return; }
+                cur_pc = 0x801275BC;
             }
-            0x80116CBC => {
-                p.cycles += 7;
-                p.r[2] = 0x801B0000;
-                p.r[2] = p.r[2].wrapping_add(0xFFFF9970);
-                p.r[3] = p.r32(p.r[2].wrapping_add(0x00000000));
-                p.r[4] = 0x80180000;
-                p.r[4] = p.r32(p.r[4].wrapping_add(0x00007788));
-                p.r[3] = p.r[3].wrapping_add(p.r[4]);
-                p.pc = 0x80116CFC;
+            0x801275BC => {
+                cyc += 4;
+                p.r[5] = 0x0000000C;
+                p.r[6] = 0x0000000C;
+                p.r[31] = 0x801275CC;
+                p.r[7] = 0x00000029;
+                p.cycles = cyc; p.pc = 0x8010BDE8; return;
             }
-            0x80116CD8 => {
-                p.cycles += 2;
-                let b_taken = p.r[8] != p.r[2];
-                p.r[5] = p.r[8] << 1;
-                p.pc = if b_taken { 0x80116D04 } else { 0x80116CE0 };
+            0x801275CC => {
+                cyc += 2;
+                p.r[31] = 0x801275D4;
+                p.r[16] = p.r[2];
+                p.cycles = cyc; p.pc = 0x80138888; return;
             }
-            0x80116CE0 => {
-                p.cycles += 7;
-                p.r[2] = 0x801B0000;
-                p.r[2] = p.r[2].wrapping_add(0xFFFF99A0);
-                p.r[3] = p.r32(p.r[2].wrapping_add(0x00000000));
-                p.r[4] = 0x80180000;
-                p.r[4] = p.r32(p.r[4].wrapping_add(0x00007818));
-                                p.r[3] = p.r[3].wrapping_add(p.r[4]);
-                p.pc = 0x80116CFC;
+            0x801275D4 => {
+                cyc += 3;
+                p.r[2] = p.r[2] & 0x1;
+                let b_taken = p.r[2] == 0u32;
+                p.r[4] = p.r[16];
+                if b_taken { p.cycles = cyc; p.pc = 0x801275FC; return; }
+                cur_pc = 0x801275E0;
             }
-            0x80116CFC => {
-                p.cycles += 2;
-                p.w32(p.r[2].wrapping_add(0x00000000), p.r[3]);
-                p.r[5] = p.r[8] << 1;
-                p.pc = 0x80116D04;
+            0x801275E0 => {
+                cyc += 2;
+                p.r[31] = 0x801275E8;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x801117B4; return;
             }
-            0x80116D04 => {
-                p.cycles += 32;
-                p.r[6] = 0x801B0000;
-                p.r[6] = p.r[6].wrapping_add(0xFFFF99F8);
-                p.r[7] = p.r[8] << 2;
-                p.r[2] = p.r[7].wrapping_add(p.r[6]);
-                p.r[2] = p.r32(p.r[2].wrapping_add(0x00000000));
-                p.r[5] = p.r[5].wrapping_add(p.r[8]);
-                p.r[5] = p.r[5] << 2;
-                p.r[1] = 0x801B0000;
-                p.r[1] = p.r[1].wrapping_add(p.r[5]);
-                p.r[4] = p.r32(p.r[1].wrapping_add(0xFFFF9854));
-                p.r[6] = p.r[6].wrapping_add(0x0000008C);
-                p.r[7] = p.r[7].wrapping_add(p.r[6]);
-                p.r[3] = p.r[2] >> 31;
-                p.r[2] = p.r[2].wrapping_add(p.r[3]);
-                p.r[2] = ((p.r[2] as i32) >> 1) as u32;
-                p.r[4] = p.r[4].wrapping_add(p.r[2]);
-                p.w32(p.r[29].wrapping_add(0x00000010), p.r[4]);
-                p.r[2] = p.r32(p.r[7].wrapping_add(0x00000000));
-                p.r[1] = 0x801B0000;
-                p.r[1] = p.r[1].wrapping_add(p.r[5]);
-                p.r[4] = p.r32(p.r[1].wrapping_add(0xFFFF9858));
-                p.r[3] = p.r[2] >> 31;
-                p.r[2] = p.r[2].wrapping_add(p.r[3]);
-                p.r[2] = ((p.r[2] as i32) >> 1) as u32;
-                p.r[4] = p.r[4].wrapping_add(p.r[2]);
-                p.w32(p.r[29].wrapping_add(0x00000014), p.r[4]);
-                p.r[1] = 0x801B0000;
-                p.r[1] = p.r[1].wrapping_add(p.r[5]);
-                p.r[2] = p.r32(p.r[1].wrapping_add(0xFFFF985C));
-                p.r[4] = p.r[29].wrapping_add(0x00000010);
-                p.r[31] = 0x80116D84;
-                p.w32(p.r[29].wrapping_add(0x00000018), p.r[2]);
-                p.pc = 0x8011909C;
-                return;
+            0x801275E8 => {
+                cyc += 3;
+                p.r[4] = p.r[16];
+                p.r[31] = 0x801275F4;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x801121D4; return;
             }
-            _ => { if !ran { p.on_uncompiled(); } return; }
+            0x801275F4 => {
+                cyc += 2;
+                p.cycles = cyc; p.pc = 0x80127610; return;
+            }
+            _ => { p.cycles = cyc; p.pc = cur_pc; if !ran { p.on_uncompiled(); } return; }
         }
         ran = true;
     }
 }
 
-pub fn f_80116d84(p: &mut Psx) {
+pub fn f_801275fc(p: &mut Psx) {
+    let mut cur_pc = p.pc;
+    let mut cyc = p.cycles;
     let mut ran = false;
     loop {
-        match p.pc {
-            0x80116D84 => {
-                p.cycles += 4;
-                p.r[31] = p.r32(p.r[29].wrapping_add(0x00000020));
-                p.r[29] = p.r[29].wrapping_add(0x00000028);
+        match cur_pc {
+            0x801275FC => {
+                cyc += 2;
+                p.r[31] = 0x80127604;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x80111888; return;
+            }
+            0x80127604 => {
+                cyc += 3;
+                p.r[4] = p.r[16];
+                p.r[31] = 0x80127610;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x8011223C; return;
+            }
+            0x80127610 => {
+                cyc += 7;
+                p.r[17] = 0x80190000;
+                p.r[17] = 0x80190DBC;
+                p.r[3] = (p.ram[0x6436F] as i16 as i32) as u32;
+                p.r[2] = (p.ram[0x64370] as i16 as i32) as u32;
+                                let b_taken = p.r[3] != p.r[2];
+                p.r[2] = p.r[2].wrapping_add(0x0000003C);
+                cur_pc = if b_taken { 0x801276B0 } else { 0x8012762C };
+            }
+            0x8012762C => {
+                cyc += 5;
+                p.r[4] = 0x00000005;
+                p.r[5] = 0x000000FF;
+                p.r[6] = 0x000000C8;
+                p.r[31] = 0x80127640;
+                p.r[7] = 0x000000C8;
+                p.cycles = cyc; p.pc = 0x800DC45C; return;
+            }
+            0x80127640 => {
+                cyc += 4;
+                p.r[16] = p.r[17].wrapping_add(0x0000000C);
+                p.r[4] = p.r[16];
+                p.r[31] = 0x80127650;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x80111888; return;
+            }
+            0x80127650 => {
+                cyc += 3;
+                p.r[4] = p.r[16];
+                p.r[31] = 0x8012765C;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x8011223C; return;
+            }
+            0x8012765C => {
+                cyc += 13;
+                p.r[4] = 0x80190000;
+                p.r[4] = p.ram[0x64371];
+                p.r[5] = p.r[16];
+                p.r[6] = p.r[17].wrapping_add(0x00000018);
+                p.r[7] = p.r[17].wrapping_add(0x00000020);
+                p.r[2] = 0x00000028;
+                p.w32(p.r[29].wrapping_add(0x00000018), p.r[2]);
+                p.r[2] = 0x00000078;
+                p.w32(p.r[29].wrapping_add(0x00000010), 0u32);
+                p.w32(p.r[29].wrapping_add(0x00000014), 0u32);
+                p.w32(p.r[29].wrapping_add(0x0000001C), p.r[2]);
+                p.r[31] = 0x80127690;
+                p.w32(p.r[29].wrapping_add(0x00000020), 0u32);
+                p.cycles = cyc; p.pc = 0x8014B820; return;
+            }
+            0x80127690 => {
+                cyc += 5;
+                p.r[5] = 0x80190000;
+                p.r[5] = ((p.ram[0x6436E] >> 16) as i16 as i32) as u32;
+                p.r[4] = 0x000001FC;
+                p.r[31] = 0x801276A4;
+                p.r[6] = 0x00000001;
+                p.cycles = cyc; p.pc = 0x80124384; return;
+            }
+            0x801276A4 => {
+                cyc += 3;
+                p.r[2] = (p.r16(p.r[17].wrapping_add(0x00000004)) as i16 as i32) as u32;
+                p.r[3] = (p.r16(p.r[17]) as i16 as i32) as u32;
+                p.r[2] = p.r[2].wrapping_add(0x0000003C);
+                cur_pc = 0x801276B0;
+            }
+            0x801276B0 => {
+                cyc += 2;
+                let b_taken = p.r[3] != p.r[2];
+                cur_pc = if b_taken { 0x80127734 } else { 0x801276B8 };
+            }
+            0x801276B8 => {
+                cyc += 2;
+                p.r[31] = 0x801276C0;
+                p.cycles = cyc; p.pc = 0x800D1C18; return;
+            }
+            0x801276C0 => {
+                cyc += 2;
+                let b_taken = p.r[2] != 0u32;
+                p.r[4] = p.r[17].wrapping_add(0x0000000C);
+                cur_pc = if b_taken { 0x801276D8 } else { 0x801276C8 };
+            }
+            0x801276C8 => {
+                cyc += 2;
+                p.r[31] = 0x801276D0;
+                p.r[4] = p.r[17].wrapping_add(0x0000000C);
+                p.cycles = cyc; p.pc = 0x800D3550; return;
+            }
+            0x801276D0 => {
+                cyc += 2;
+                cur_pc = 0x801276E0;
+            }
+            0x801276D8 => {
+                cyc += 2;
+                p.r[31] = 0x801276E0;
+                p.r[5] = 0xFFFFFFFF;
+                p.cycles = cyc; p.pc = 0x800D3570; return;
+            }
+            0x801276E0 => {
+                cyc += 2;
+                p.r[31] = 0x801276E8;
+                p.cycles = cyc; p.pc = 0x800D3590; return;
+            }
+            0x801276E8 => {
+                cyc += 2;
+                p.r[31] = 0x801276F0;
+                p.r[16] = p.r[2];
+                p.cycles = cyc; p.pc = 0x800D35A0; return;
+            }
+            0x801276F0 => {
+                cyc += 5;
+                p.r[4] = 0x00000004;
+                p.r[5] = p.r[16];
+                p.r[6] = p.r[2];
+                p.r[31] = 0x80127704;
+                p.r[7] = 0x00000063;
+                p.cycles = cyc; p.pc = 0x800D3334; return;
+            }
+            0x80127704 => {
+                cyc += 2;
+                p.r[31] = 0x8012770C;
+                p.cycles = cyc; p.pc = 0x800D3590; return;
+            }
+            0x8012770C => {
+                cyc += 2;
+                p.r[31] = 0x80127714;
+                p.r[16] = p.r[2];
+                p.cycles = cyc; p.pc = 0x800D35A0; return;
+            }
+            0x80127714 => {
+                cyc += 5;
+                p.r[4] = 0x00000013;
+                p.r[5] = p.r[16];
+                p.r[6] = p.r[2];
+                p.r[31] = 0x80127728;
+                p.r[7] = 0x00000063;
+                p.cycles = cyc; p.pc = 0x800D3334; return;
+            }
+            0x80127728 => {
+                cyc += 3;
+                p.r[2] = 0x00000001;
+                p.r[1] = 0x80190000;
+                p.w8_ram(0x6436E, 8, p.r[2] as u8);
+                cur_pc = 0x80127734;
+            }
+            0x80127734 => {
+                cyc += 6;
+                p.r[31] = p.r32(p.r[29].wrapping_add(0x00000030));
+                p.r[17] = p.r32(p.r[29].wrapping_add(0x0000002C));
+                p.r[16] = p.r32(p.r[29].wrapping_add(0x00000028));
+                p.r[29] = p.r[29].wrapping_add(0x00000038);
                 let j_tgt = p.r[31];
-                p.pc = j_tgt;
-                return;
+                p.cycles = cyc; p.pc = j_tgt; return;
             }
-            0x80116D94 => {
-                p.cycles += 17;
-                p.r[29] = p.r[29].wrapping_add(0xFFFFFFD0);
-                p.w32(p.r[29].wrapping_add(0x00000020), p.r[16]);
-                p.r[16] = p.r[4].wrapping_add(0u32);
-                p.r[2] = p.r[16] << 3;
-                p.r[2] = p.r[2].wrapping_add(p.r[16]);
-                p.r[5] = p.r[2] << 2;
-                p.w32(p.r[29].wrapping_add(0x00000028), p.r[31]);
-                p.w32(p.r[29].wrapping_add(0x00000024), p.r[17]);
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[5]);
-                p.r[4] = p.r32(p.r[1].wrapping_add(0x00007448));
-                                p.r[2] = p.r8(p.r[4].wrapping_add(0x00000000)) as u32;
-                p.r[3] = 0u32 | 0x4;
-                p.r[2] = p.r[2] & 0xFF;
+            0x8012774C => {
+                cyc += 23;
+                p.r[2] = 0x00000014;
+                p.r[1] = 0x80190000;
+                p.w16_ram(0x6437B, 0, p.r[2] as u16);
+                p.r[2] = 0x00000050;
+                p.r[1] = 0x80190000;
+                p.w16_ram(0x6437B, 16, p.r[2] as u16);
+                p.r[2] = 0x00003FF8;
+                p.r[1] = 0x80190000;
+                p.w32_ram(0x6437C, p.r[2]);
+                p.r[2] = 0x00004D50;
+                p.r[1] = 0x80190000;
+                p.w32_ram(0x6437D, p.r[2]);
+                p.r[2] = 0x000015E0;
+                p.r[1] = 0x80190000;
+                p.w8_ram(0x64379, 0, 0u32 as u8);
+                p.r[1] = 0x80190000;
+                p.w8_ram(0x64379, 8, 0u32 as u8);
+                p.r[1] = 0x80190000;
+                p.w16_ram(0x6437A, 16, 0u32 as u16);
+                p.r[1] = 0x80190000;
+                p.w32_ram(0x6437E, p.r[2]);
+                let j_tgt = p.r[31];
+                p.cycles = cyc; p.pc = j_tgt; return;
+            }
+            _ => { p.cycles = cyc; p.pc = cur_pc; if !ran { p.on_uncompiled(); } return; }
+        }
+        ran = true;
+    }
+}
+
+pub fn f_801277a8(p: &mut Psx) {
+    let mut cur_pc = p.pc;
+    let mut cyc = p.cycles;
+    let mut ran = false;
+    loop {
+        match cur_pc {
+            0x801277A8 => {
+                cyc += 19;
+                p.r[29] = p.r[29].wrapping_add(0xFFFFFFC0);
+                p.w32(p.r[29].wrapping_add(0x00000034), p.r[17]);
+                p.r[17] = 0x80190000;
+                p.r[17] = 0x80190DE4;
+                p.w32(p.r[29].wrapping_add(0x00000038), p.r[31]);
+                p.w32(p.r[29].wrapping_add(0x00000030), p.r[16]);
+                p.r[2] = (p.ram[0x64379] as i8 as i32) as u32;
+                p.r[6] = 0x80180000;
+                p.r[6] = 0x80180BC0;
+                p.r[3] = p.op_lwl(0x80180BC3, p.r[3]);
+                p.r[3] = p.op_lwr(0x80180BC0, p.r[3]);
+                p.r[4] = p.op_lwl(0x80180BC7, p.r[4]);
+                p.r[4] = p.op_lwr(0x80180BC4, p.r[4]);
+                p.op_swl(p.r[29].wrapping_add(0x0000002B), p.r[3]);
+                p.op_swr(p.r[29].wrapping_add(0x00000028), p.r[3]);
+                p.op_swl(p.r[29].wrapping_add(0x0000002F), p.r[4]);
+                p.op_swr(p.r[29].wrapping_add(0x0000002C), p.r[4]);
+                let b_taken = p.r[2] == 0u32;
+                if b_taken { p.cycles = cyc; p.pc = 0x80127ACC; return; }
+                cur_pc = 0x801277F4;
+            }
+            0x801277F4 => {
+                cyc += 6;
+                p.r[2] = 0x80190000;
+                p.r[2] = ((p.ram[0x64379] >> 8) as i8 as i32) as u32;
+                                p.r[2] = if (p.r[2] as i32) < 2 { 1 } else { 0 };
+                let b_taken = p.r[2] == 0u32;
+                p.r[3] = 0x00000001;
+                if b_taken { p.cycles = cyc; p.pc = 0x80127ACC; return; }
+                cur_pc = 0x8012780C;
+            }
+            0x8012780C => {
+                cyc += 10;
+                p.r[2] = 0x80190000;
+                p.r[2] = p.ram[0x6437A] >> 16;
+                                p.r[2] = p.r[2].wrapping_add(0x00000001);
+                p.r[1] = 0x80190000;
+                p.w16_ram(0x6437A, 16, p.r[2] as u16);
+                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
                 let b_taken = p.r[2] != p.r[3];
-                p.pc = if b_taken { 0x80116E00 } else { 0x80116DD8 };
+                p.r[16] = p.r[17].wrapping_add(0x0000000C);
+                cur_pc = if b_taken { 0x8012784C } else { 0x80127834 };
             }
-            0x80116DD8 => {
-                p.cycles += 8;
-                p.w8(p.r[4].wrapping_add(0x00000012), 0u32 as u8);
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[5]);
-                p.r[5] = p.r32(p.r[1].wrapping_add(0x00007448));
-                p.r[4] = p.r[29].wrapping_add(0x00000010);
-                p.r[6] = 0u32 | 0xC;
-                p.r[31] = 0x80116DF8;
-                p.r[5] = p.r[5].wrapping_add(0x00000004);
-                p.pc = 0x80138878;
-                return;
+            0x80127834 => {
+                cyc += 3;
+                p.r[4] = p.r[16];
+                p.r[31] = 0x80127840;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x80111888; return;
             }
-            0x80116DF8 => {
-                p.cycles += 2;
-                p.w32(p.r[29].wrapping_add(0x00000018), 0u32);
-                p.pc = 0x80116E50;
+            0x80127840 => {
+                cyc += 3;
+                p.r[4] = p.r[16];
+                p.r[31] = 0x8012784C;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x8011223C; return;
             }
-            0x80116E00 => {
-                p.cycles += 5;
-                p.r[2] = p.r8(p.r[4].wrapping_add(0x00000000)) as u32;
-                p.r[3] = 0u32 | 0x5;
-                p.r[2] = p.r[2] & 0xFF;
-                let b_taken = p.r[2] != p.r[3];
+            0x8012784C => {
+                cyc += 11;
+                p.r[2] = 0x80190000;
+                p.r[2] = p.ram[0x6437B] & 0xFFFF;
+                                p.r[3] = p.r[2].wrapping_add(0xFFFFFFFF);
+                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
+                p.r[2] = if (p.r[2] as i32) < 2 { 1 } else { 0 };
+                p.r[1] = 0x80190000;
+                p.w16_ram(0x6437B, 0, p.r[3] as u16);
+                let b_taken = p.r[2] == 0u32;
+                p.r[2] = 0x00000002;
+                cur_pc = if b_taken { 0x80127880 } else { 0x80127878 };
+            }
+            0x80127878 => {
+                cyc += 2;
+                p.r[1] = 0x80190000;
+                p.w16_ram(0x6437B, 0, p.r[2] as u16);
+                cur_pc = 0x80127880;
+            }
+            0x80127880 => {
+                cyc += 2;
+                p.r[31] = 0x80127888;
+                p.cycles = cyc; p.pc = 0x80138888; return;
+            }
+            0x80127888 => {
+                cyc += 6;
+                p.r[3] = 0x80190000;
+                p.r[3] = (p.ram[0x6437B] as i16 as i32) as u32;
+                                p.op_div(p.r[2], p.r[3]);
+                let b_taken = p.r[3] != 0u32;
+                cur_pc = if b_taken { 0x801278A4 } else { 0x801278A0 };
+            }
+            0x801278A0 => {
+                cyc += 1;
+                p.cycles = cyc; p.on_break(0x801278A0); return;
+            }
+            0x801278A4 => {
+                cyc += 3;
+                p.r[1] = 0xFFFFFFFF;
+                let b_taken = p.r[3] != p.r[1];
+                p.r[1] = 0x80000000;
+                cur_pc = if b_taken { 0x801278BC } else { 0x801278B0 };
+            }
+            0x801278B0 => {
+                cyc += 2;
+                let b_taken = p.r[2] != p.r[1];
+                cur_pc = if b_taken { 0x801278BC } else { 0x801278B8 };
+            }
+            0x801278B8 => {
+                cyc += 1;
+                p.cycles = cyc; p.on_break(0x801278B8); return;
+            }
+            0x801278BC => {
+                cyc += 4;
+                p.r[3] = p.hi;
+                                let b_taken = p.r[3] != 0u32;
+                p.r[4] = p.r[17].wrapping_add(0x0000000C);
+                cur_pc = if b_taken { 0x80127920 } else { 0x801278CC };
+            }
+            0x801278CC => {
+                cyc += 4;
+                p.r[5] = 0x00000014;
+                p.r[6] = 0x00000014;
+                p.r[31] = 0x801278DC;
+                p.r[7] = 0x0000000A;
+                p.cycles = cyc; p.pc = 0x8010BDE8; return;
+            }
+            0x801278DC => {
+                cyc += 2;
+                p.r[31] = 0x801278E4;
+                p.r[16] = p.r[2];
+                p.cycles = cyc; p.pc = 0x80138888; return;
+            }
+            0x801278E4 => {
+                cyc += 3;
+                p.r[2] = p.r[2] & 0x1;
+                let b_taken = p.r[2] != 0u32;
+                p.r[4] = p.r[16];
+                cur_pc = if b_taken { 0x8012790C } else { 0x801278F0 };
+            }
+            0x801278F0 => {
+                cyc += 2;
+                p.r[31] = 0x801278F8;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x801117B4; return;
+            }
+            0x801278F8 => {
+                cyc += 3;
+                p.r[4] = p.r[16];
+                p.r[31] = 0x80127904;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x801121D4; return;
+            }
+            0x80127904 => {
+                cyc += 2;
+                cur_pc = 0x80127920;
+            }
+            0x8012790C => {
+                cyc += 2;
+                p.r[31] = 0x80127914;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x80111888; return;
+            }
+            0x80127914 => {
+                cyc += 3;
+                p.r[4] = p.r[16];
+                p.r[31] = 0x80127920;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x8011223C; return;
+            }
+            0x80127920 => {
+                cyc += 8;
+                p.r[16] = 0x80190000;
+                p.r[16] = 0x80190DEA;
+                p.r[3] = ((p.ram[0x6437A] >> 16) as i16 as i32) as u32;
+                p.r[2] = 0x80190000;
+                p.r[2] = ((p.ram[0x6437B] >> 16) as i16 as i32) as u32;
+                                let b_taken = p.r[3] != p.r[2];
+                p.r[4] = 0x00000005;
+                if b_taken { p.cycles = cyc; p.pc = 0x80127ACC; return; }
+                cur_pc = 0x80127940;
+            }
+            0x80127940 => {
+                cyc += 4;
+                p.r[5] = 0x000000FF;
+                p.r[6] = 0x000000C8;
+                p.r[31] = 0x80127950;
+                p.r[7] = 0x000000C8;
+                p.cycles = cyc; p.pc = 0x800DC45C; return;
+            }
+            _ => { p.cycles = cyc; p.pc = cur_pc; if !ran { p.on_uncompiled(); } return; }
+        }
+        ran = true;
+    }
+}
+
+pub fn f_80127950(p: &mut Psx) {
+    let mut cur_pc = p.pc;
+    let mut cyc = p.cycles;
+    let mut ran = false;
+    loop {
+        match cur_pc {
+            0x80127950 => {
+                cyc += 4;
+                p.r[16] = p.r[16].wrapping_add(0x00000006);
+                p.r[4] = p.r[16];
+                p.r[31] = 0x80127960;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x80111888; return;
+            }
+            0x80127960 => {
+                cyc += 3;
+                p.r[4] = p.r[16];
+                p.r[31] = 0x8012796C;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x8011223C; return;
+            }
+            0x8012796C => {
+                cyc += 5;
+                p.r[2] = 0x80190000;
+                p.r[2] = ((p.ram[0x64379] >> 8) as i8 as i32) as u32;
+                                let b_taken = p.r[2] != 0u32;
+                p.r[4] = 0x000001FD;
+                cur_pc = if b_taken { 0x80127A30 } else { 0x80127980 };
+            }
+            0x80127980 => {
+                cyc += 4;
+                p.r[4] = 0x80190000;
+                p.r[4] = ((p.ram[0x64379] >> 16) as i16 as i32) as u32;
+                p.r[31] = 0x80127990;
+                p.cycles = cyc; p.pc = 0x80124EDC; return;
+            }
+            0x80127990 => {
+                cyc += 6;
+                p.r[17] = p.r[2];
+                p.r[2] = p.r8(p.r[17].wrapping_add(0x00000006)) as u32;
+                                p.r[2] = if p.r[2] < 0x00000003 { 1 } else { 0 };
+                let b_taken = p.r[2] != 0u32;
+                p.r[16] = 0x00000001;
+                cur_pc = if b_taken { 0x80127A00 } else { 0x801279A8 };
+            }
+            0x801279A8 => {
+                cyc += 21;
+                p.r[2] = 0x00000002;
+                p.w8(p.r[17].wrapping_add(0x00000007), p.r[2] as u8);
+                p.r[3] = 0x80190000;
+                p.r[3] = ((p.ram[0x64379] >> 16) as i16 as i32) as u32;
+                p.r[4] = p.r[17];
+                p.r[6] = p.r[29].wrapping_add(0x00000028);
+                p.r[7] = 0x00000000;
+                p.r[2] = 0x0000003C;
+                p.w32(p.r[29].wrapping_add(0x00000018), p.r[2]);
+                p.r[2] = 0x000000B4;
+                p.w32(p.r[29].wrapping_add(0x0000001C), p.r[2]);
+                p.r[2] = 0x80190000;
+                p.r[2] = 0x801909D8;
+                p.w32(p.r[29].wrapping_add(0x00000010), 0u32);
+                p.w32(p.r[29].wrapping_add(0x00000014), 0u32);
+                p.w32(p.r[29].wrapping_add(0x00000020), 0u32);
+                p.r[5] = p.r[3] << 2;
+                p.r[5] = p.r[5].wrapping_add(p.r[3]);
+                p.r[5] = p.r[5] << 2;
+                p.r[31] = 0x801279FC;
+                p.r[5] = p.r[5].wrapping_add(p.r[2]);
+                p.cycles = cyc; p.pc = 0x8014B820; return;
+            }
+            0x801279FC => {
+                cyc += 1;
+                p.r[16] = 0x00000001;
+                cur_pc = 0x80127A00;
+            }
+            0x80127A00 => {
+                cyc += 6;
+                p.w8(p.r[17].wrapping_add(0x00000007), p.r[16] as u8);
+                p.r[5] = 0x80190000;
+                p.r[5] = ((p.ram[0x64379] >> 16) as i16 as i32) as u32;
+                p.r[4] = 0x00000207;
+                p.r[31] = 0x80127A18;
+                p.r[6] = 0x00000001;
+                p.cycles = cyc; p.pc = 0x80124384; return;
+            }
+            0x80127A18 => {
+                cyc += 2;
+                p.r[31] = 0x80127A20;
+                p.cycles = cyc; p.pc = 0x8012774C; return;
+            }
+            0x80127A20 => {
+                cyc += 4;
+                p.r[1] = 0x80190000;
+                p.w8_ram(0x64379, 8, p.r[16] as u8);
+                cur_pc = 0x80127A4C;
+            }
+            0x80127A30 => {
+                cyc += 4;
+                p.r[5] = 0x80190000;
+                p.r[5] = (p.ram[0x6437A] as i16 as i32) as u32;
+                p.r[31] = 0x80127A40;
+                p.r[6] = 0x00000001;
+                p.cycles = cyc; p.pc = 0x80124384; return;
+            }
+            0x80127A40 => {
+                cyc += 3;
+                p.r[2] = 0x00000002;
+                p.r[1] = 0x80190000;
+                p.w8_ram(0x64379, 8, p.r[2] as u8);
+                cur_pc = 0x80127A4C;
+            }
+            0x80127A4C => {
+                cyc += 2;
+                p.r[31] = 0x80127A54;
+                p.cycles = cyc; p.pc = 0x800D1C18; return;
+            }
+            0x80127A54 => {
+                cyc += 2;
+                let b_taken = p.r[2] != 0u32;
+                cur_pc = if b_taken { 0x80127A74 } else { 0x80127A5C };
+            }
+            0x80127A5C => {
+                cyc += 4;
+                p.r[4] = 0x80190000;
+                p.r[4] = 0x80190DF0;
+                p.r[31] = 0x80127A6C;
+                p.cycles = cyc; p.pc = 0x800D3550; return;
+            }
+            0x80127A6C => {
+                cyc += 2;
+                cur_pc = 0x80127A84;
+            }
+            0x80127A74 => {
+                cyc += 4;
+                p.r[4] = 0x80190000;
+                p.r[4] = 0x80190DF0;
+                p.r[31] = 0x80127A84;
+                p.r[5] = 0xFFFFFFFF;
+                p.cycles = cyc; p.pc = 0x800D3570; return;
+            }
+            0x80127A84 => {
+                cyc += 2;
+                p.r[31] = 0x80127A8C;
+                p.cycles = cyc; p.pc = 0x800D3590; return;
+            }
+            0x80127A8C => {
+                cyc += 2;
+                p.r[31] = 0x80127A94;
+                p.r[16] = p.r[2];
+                p.cycles = cyc; p.pc = 0x800D35A0; return;
+            }
+            0x80127A94 => {
+                cyc += 5;
+                p.r[4] = 0x00000004;
+                p.r[5] = p.r[16];
+                p.r[6] = p.r[2];
+                p.r[31] = 0x80127AA8;
+                p.r[7] = 0x00000063;
+                p.cycles = cyc; p.pc = 0x800D3334; return;
+            }
+            0x80127AA8 => {
+                cyc += 2;
+                p.r[31] = 0x80127AB0;
+                p.cycles = cyc; p.pc = 0x800D3590; return;
+            }
+            0x80127AB0 => {
+                cyc += 2;
+                p.r[31] = 0x80127AB8;
+                p.r[16] = p.r[2];
+                p.cycles = cyc; p.pc = 0x800D35A0; return;
+            }
+            0x80127AB8 => {
+                cyc += 5;
+                p.r[4] = 0x00000013;
+                p.r[5] = p.r[16];
+                p.r[6] = p.r[2];
+                p.r[31] = 0x80127ACC;
+                p.r[7] = 0x00000063;
+                p.cycles = cyc; p.pc = 0x800D3334; return;
+            }
+            0x80127ACC => {
+                cyc += 6;
+                p.r[31] = p.r32(p.r[29].wrapping_add(0x00000038));
+                p.r[17] = p.r32(p.r[29].wrapping_add(0x00000034));
+                p.r[16] = p.r32(p.r[29].wrapping_add(0x00000030));
+                p.r[29] = p.r[29].wrapping_add(0x00000040);
+                let j_tgt = p.r[31];
+                p.cycles = cyc; p.pc = j_tgt; return;
+            }
+            _ => { p.cycles = cyc; p.pc = cur_pc; if !ran { p.on_uncompiled(); } return; }
+        }
+        ran = true;
+    }
+}
+
+pub fn f_80127ae4(p: &mut Psx) {
+    let mut cur_pc = p.pc;
+    let mut cyc = p.cycles;
+    let mut ran = false;
+    loop {
+        match cur_pc {
+            0x80127AE4 => {
+                cyc += 36;
+                p.r[29] = p.r[29].wrapping_add(0xFFFFFFE8);
+                p.w32(p.r[29].wrapping_add(0x00000010), p.r[16]);
+                p.r[16] = p.r[5].wrapping_add(0xFFFFFFFF);
                 p.r[2] = p.r[16] << 1;
-                p.pc = if b_taken { 0x80116E54 } else { 0x80116E14 };
-            }
-            0x80116E14 => {
-                p.cycles += 15;
-                p.w8(p.r[4].wrapping_add(0x00000026), 0u32 as u8);
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[5]);
-                p.r[2] = p.r32(p.r[1].wrapping_add(0x00007448));
-                                p.r[2] = p.r32(p.r[2].wrapping_add(0x00000018));
-                                p.w32(p.r[29].wrapping_add(0x00000010), p.r[2]);
-                p.r[1] = 0x80180000;
-                p.r[1] = p.r[1].wrapping_add(p.r[5]);
-                p.r[2] = p.r32(p.r[1].wrapping_add(0x00007448));
-                                p.r[2] = p.r32(p.r[2].wrapping_add(0x0000001C));
-                p.w32(p.r[29].wrapping_add(0x00000018), 0u32);
-                p.w32(p.r[29].wrapping_add(0x00000014), p.r[2]);
-                p.pc = 0x80116E50;
-            }
-            0x80116E50 => {
-                p.cycles += 1;
-                p.r[2] = p.r[16] << 1;
-                p.pc = 0x80116E54;
-            }
-            0x80116E54 => {
-                p.cycles += 9;
                 p.r[2] = p.r[2].wrapping_add(p.r[16]);
                 p.r[2] = p.r[2] << 2;
-                p.r[17] = 0u32.wrapping_add(0xFFFFFFFF);
-                p.r[1] = 0x801B0000;
+                p.r[2] = p.r[2].wrapping_sub(p.r[16]);
+                p.r[3] = p.r[2] << 2;
+                p.r[2] = 0x00000014;
+                p.w32(p.r[29].wrapping_add(0x00000014), p.r[31]);
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.w16(p.r[1].wrapping_add(0x00000E02), p.r[2] as u16);
+                p.r[2] = 0x00000032;
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.w8(p.r[1].wrapping_add(0x00000DFC), 0u32 as u8);
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.w8(p.r[1].wrapping_add(0x00000DFD), 0u32 as u8);
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.w16(p.r[1].wrapping_add(0x00000E00), 0u32 as u16);
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.w16(p.r[1].wrapping_add(0x00000E04), p.r[2] as u16);
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.w32(p.r[1].wrapping_add(0x00000E08), p.r[4]);
+                p.r[2] = p.r16(p.r[4].wrapping_add(0x00000004)) as u32;
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.w16(p.r[1].wrapping_add(0x00000DFE), p.r[2] as u16);
+                p.r[2] = 0x00000001;
+                let b_taken = p.r[16] != p.r[2];
+                p.r[2] = 0x00000F70;
+                cur_pc = if b_taken { 0x80127BA0 } else { 0x80127B74 };
+            }
+            0x80127B74 => {
+                cyc += 11;
+                p.r[2] = 0x00000F40;
+                p.r[1] = 0x80190000;
+                p.w32_ram(0x6438E, p.r[2]);
+                p.r[2] = 0x00000EE8;
+                p.r[1] = 0x80190000;
+                p.w32_ram(0x6438F, p.r[2]);
+                p.r[2] = 0x000002A8;
+                p.r[1] = 0x80190000;
+                p.w32_ram(0x64390, p.r[2]);
+                cur_pc = 0x80127BCC;
+            }
+            0x80127BA0 => {
+                cyc += 11;
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.w32(p.r[1].wrapping_add(0x00000E0C), p.r[2]);
+                p.r[2] = 0xFFFFF008;
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.w32(p.r[1].wrapping_add(0x00000E10), p.r[2]);
+                p.r[2] = 0x000002A8;
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[3]);
+                p.w32(p.r[1].wrapping_add(0x00000E14), p.r[2]);
+                cur_pc = 0x80127BCC;
+            }
+            0x80127BCC => {
+                cyc += 2;
+                p.r[31] = 0x80127BD4;
+                p.cycles = cyc; p.pc = 0x80138888; return;
+            }
+            0x80127BD4 => {
+                cyc += 3;
+                p.r[2] = p.r[2] & 0x1;
+                let b_taken = p.r[2] == 0u32;
+                cur_pc = if b_taken { 0x80127BF0 } else { 0x80127BE0 };
+            }
+            0x80127BE0 => {
+                cyc += 2;
+                p.r[31] = 0x80127BE8;
+                p.cycles = cyc; p.pc = 0x80138888; return;
+            }
+            0x80127BE8 => {
+                cyc += 2;
+                p.r[3] = p.r[2];
+                cur_pc = 0x80127BFC;
+            }
+            0x80127BF0 => {
+                cyc += 2;
+                p.r[31] = 0x80127BF8;
+                p.cycles = cyc; p.pc = 0x80138888; return;
+            }
+            0x80127BF8 => {
+                cyc += 1;
+                p.r[3] = 0u32.wrapping_sub(p.r[2]);
+                cur_pc = 0x80127BFC;
+            }
+            0x80127BFC => {
+                cyc += 6;
+                p.r[2] = p.r[16] << 1;
+                p.r[2] = p.r[2].wrapping_add(p.r[16]);
+                p.r[2] = p.r[2] << 2;
+                p.r[2] = p.r[2].wrapping_sub(p.r[16]);
+                let b_taken = (p.r[3] as i32) >= 0;
+                p.r[4] = p.r[2] << 2;
+                cur_pc = if b_taken { 0x80127C18 } else { 0x80127C14 };
+            }
+            0x80127C14 => {
+                cyc += 1;
+                p.r[3] = p.r[3].wrapping_add(0x00000007);
+                cur_pc = 0x80127C18;
+            }
+            0x80127C18 => {
+                cyc += 6;
+                p.r[2] = ((p.r[3] as i32) >> 3) as u32;
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[4]);
+                p.w16(p.r[1].wrapping_add(0x00000E18), p.r[2] as u16);
+                p.r[31] = 0x80127C30;
+                p.cycles = cyc; p.pc = 0x80138888; return;
+            }
+            0x80127C30 => {
+                cyc += 3;
+                p.r[2] = p.r[2] & 0x1;
+                let b_taken = p.r[2] == 0u32;
+                cur_pc = if b_taken { 0x80127C4C } else { 0x80127C3C };
+            }
+            0x80127C3C => {
+                cyc += 2;
+                p.r[31] = 0x80127C44;
+                p.cycles = cyc; p.pc = 0x80138888; return;
+            }
+            0x80127C44 => {
+                cyc += 2;
+                p.r[3] = p.r[2];
+                cur_pc = 0x80127C58;
+            }
+            0x80127C4C => {
+                cyc += 2;
+                p.r[31] = 0x80127C54;
+                p.cycles = cyc; p.pc = 0x80138888; return;
+            }
+            0x80127C54 => {
+                cyc += 1;
+                p.r[3] = 0u32.wrapping_sub(p.r[2]);
+                cur_pc = 0x80127C58;
+            }
+            0x80127C58 => {
+                cyc += 6;
+                p.r[2] = p.r[16] << 1;
+                p.r[2] = p.r[2].wrapping_add(p.r[16]);
+                p.r[2] = p.r[2] << 2;
+                p.r[2] = p.r[2].wrapping_sub(p.r[16]);
+                let b_taken = (p.r[3] as i32) >= 0;
+                p.r[4] = p.r[2] << 2;
+                cur_pc = if b_taken { 0x80127C74 } else { 0x80127C70 };
+            }
+            0x80127C70 => {
+                cyc += 1;
+                p.r[3] = p.r[3].wrapping_add(0x00000007);
+                cur_pc = 0x80127C74;
+            }
+            0x80127C74 => {
+                cyc += 27;
+                p.r[2] = ((p.r[3] as i32) >> 3) as u32;
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[4]);
+                p.w16(p.r[1].wrapping_add(0x00000E1A), p.r[2] as u16);
+                p.r[2] = p.r[16] << 1;
+                p.r[2] = p.r[2].wrapping_add(p.r[16]);
+                p.r[2] = p.r[2] << 2;
+                p.r[2] = p.r[2].wrapping_sub(p.r[16]);
+                p.r[2] = p.r[2] << 2;
+                p.r[3] = 0x00000FFF;
+                p.r[1] = 0x80190000;
                 p.r[1] = p.r[1].wrapping_add(p.r[2]);
-                p.w32(p.r[1].wrapping_add(0xFFFF985C), p.r[17]);
-                p.r[4] = p.r[16].wrapping_add(0u32);
-                p.r[31] = 0x80116E78;
-                p.r[5] = 0u32.wrapping_add(0xFFFFFFB0);
-                p.pc = 0x800F26DC;
-                return;
+                p.w16(p.r[1].wrapping_add(0x00000E1C), p.r[3] as u16);
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[2]);
+                p.w16(p.r[1].wrapping_add(0x00000E20), 0u32 as u16);
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[2]);
+                p.w16(p.r[1].wrapping_add(0x00000E22), 0u32 as u16);
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[2]);
+                p.w16(p.r[1].wrapping_add(0x00000E24), 0u32 as u16);
+                p.r[31] = p.r32(p.r[29].wrapping_add(0x00000014));
+                p.r[16] = p.r32(p.r[29].wrapping_add(0x00000010));
+                p.r[29] = p.r[29].wrapping_add(0x00000018);
+                let j_tgt = p.r[31];
+                p.cycles = cyc; p.pc = j_tgt; return;
             }
-            0x80116E78 => {
-                p.cycles += 3;
-                p.r[2] = 0u32 | 0x6;
-                let b_taken = p.r[16] != p.r[2];
-                p.r[2] = 0u32 | 0xD;
-                p.pc = if b_taken { 0x80116EA8 } else { 0x80116E84 };
+            0x80127CE0 => {
+                cyc += 11;
+                p.r[29] = p.r[29].wrapping_add(0xFFFFFFB0);
+                p.w32(p.r[29].wrapping_add(0x00000048), p.r[31]);
+                p.w32(p.r[29].wrapping_add(0x00000044), p.r[23]);
+                p.w32(p.r[29].wrapping_add(0x00000040), p.r[22]);
+                p.w32(p.r[29].wrapping_add(0x0000003C), p.r[21]);
+                p.w32(p.r[29].wrapping_add(0x00000038), p.r[20]);
+                p.w32(p.r[29].wrapping_add(0x00000034), p.r[19]);
+                p.w32(p.r[29].wrapping_add(0x00000030), p.r[18]);
+                p.w32(p.r[29].wrapping_add(0x0000002C), p.r[17]);
+                p.r[31] = 0x80127D0C;
+                p.w32(p.r[29].wrapping_add(0x00000028), p.r[16]);
+                p.cycles = cyc; p.pc = 0x8011EDAC; return;
             }
-            0x80116E84 => {
-                p.cycles += 7;
-                p.r[4] = 0u32 | 0x7;
-                p.r[1] = 0x801B0000;
-                p.w32(p.r[1].wrapping_add(0xFFFF98B0), p.r[17]);
-                p.r[1] = 0x801B0000;
-                p.w32(p.r[1].wrapping_add(0xFFFF98BC), p.r[17]);
-                p.r[31] = 0x80116EA0;
-                p.r[5] = 0u32.wrapping_add(0xFFFFFFB0);
-                p.pc = 0x800F26DC;
-                return;
+            0x80127D0C => {
+                cyc += 3;
+                p.r[3] = 0x00000002;
+                let b_taken = p.r[2] == p.r[3];
+                p.r[20] = 0x00000000;
+                if b_taken { p.cycles = cyc; p.pc = 0x80127D30; return; }
+                cur_pc = 0x80127D18;
             }
-            0x80116EA0 => {
-                p.cycles += 2;
-                p.r[4] = 0u32 | 0x8;
-                p.pc = 0x80116F00;
+            0x80127D18 => {
+                cyc += 2;
+                p.r[31] = 0x80127D20;
+                p.cycles = cyc; p.pc = 0x8011EDAC; return;
             }
-            0x80116EA8 => {
-                p.cycles += 2;
-                let b_taken = p.r[16] != p.r[2];
-                p.r[2] = 0u32 | 0x13;
-                p.pc = if b_taken { 0x80116EC0 } else { 0x80116EB0 };
+            0x80127D20 => {
+                cyc += 3;
+                p.r[3] = 0x00000004;
+                let b_taken = p.r[2] != p.r[3];
+                p.r[17] = 0x00000000;
+                p.cycles = cyc; p.pc = if b_taken { 0x80127E2C } else { 0x80127D2C }; return;
             }
-            0x80116EB0 => {
-                p.cycles += 4;
-                p.r[1] = 0x801B0000;
-                p.w32(p.r[1].wrapping_add(0xFFFF9904), p.r[17]);
-                p.r[4] = 0u32 | 0xE;
-                p.pc = 0x80116F00;
+            _ => { p.cycles = cyc; p.pc = cur_pc; if !ran { p.on_uncompiled(); } return; }
+        }
+        ran = true;
+    }
+}
+
+pub fn f_80127d2c(p: &mut Psx) {
+    let mut cur_pc = p.pc;
+    let mut cyc = p.cycles;
+    let next_ev = p.next_event;
+    let mut ran = false;
+    loop {
+        match cur_pc {
+            0x80127D2C => {
+                cyc += 1;
+                p.r[20] = 0x00000000;
+                cur_pc = 0x80127D30;
             }
-            0x80116EC0 => {
-                p.cycles += 2;
-                let b_taken = p.r[16] != p.r[2];
-                p.r[2] = 0u32 | 0x16;
-                p.pc = if b_taken { 0x80116ED8 } else { 0x80116EC8 };
+            0x80127D30 => {
+                cyc += 4;
+                p.r[17] = 0x80190000;
+                p.r[17] = 0x80190DFD;
+                p.r[19] = 0x80190DFC;
+                p.r[18] = 0x00000000;
+                cur_pc = 0x80127D40;
             }
-            0x80116EC8 => {
-                p.cycles += 4;
-                p.r[1] = 0x801B0000;
-                p.w32(p.r[1].wrapping_add(0xFFFF994C), p.r[17]);
-                p.r[4] = 0u32 | 0x14;
-                p.pc = 0x80116F00;
+            0x80127D40 => {
+                cyc += 4;
+                p.r[2] = (p.r8(p.r[19]) as i8 as i32) as u32;
+                                let b_taken = p.r[2] == 0u32;
+                cur_pc = if b_taken { 0x80127E0C } else { 0x80127D50 };
             }
-            0x80116ED8 => {
-                p.cycles += 2;
-                let b_taken = p.r[16] != p.r[2];
-                p.r[2] = 0u32 | 0x1A;
-                p.pc = if b_taken { 0x80116EF0 } else { 0x80116EE0 };
+            0x80127D50 => {
+                cyc += 4;
+                p.r[2] = (p.r8(p.r[17]) as i8 as i32) as u32;
+                                let b_taken = p.r[2] != 0u32;
+                p.r[4] = 0x00000005;
+                cur_pc = if b_taken { 0x80127E0C } else { 0x80127D60 };
             }
-            0x80116EE0 => {
-                p.cycles += 4;
-                p.r[1] = 0x801B0000;
-                p.w32(p.r[1].wrapping_add(0xFFFF9970), p.r[17]);
-                p.r[4] = 0u32 | 0x17;
-                p.pc = 0x80116F00;
+            0x80127D60 => {
+                cyc += 4;
+                p.r[5] = 0x000000FF;
+                p.r[6] = 0x000000C8;
+                p.r[31] = 0x80127D70;
+                p.r[7] = 0x000000C8;
+                p.cycles = cyc; p.pc = 0x800DC45C; return;
             }
-            0x80116EF0 => {
-                p.cycles += 2;
-                let b_taken = p.r[16] != p.r[2];
-                p.r[4] = 0u32 | 0x1B;
-                p.pc = if b_taken { 0x80116F08 } else { 0x80116EF8 };
-                if b_taken { return; }
+            0x80127D70 => {
+                cyc += 6;
+                p.r[16] = 0x80190000;
+                p.r[16] = 0x80190E0C;
+                p.r[16] = p.r[18].wrapping_add(p.r[16]);
+                p.r[4] = p.r[16];
+                p.r[31] = 0x80127D88;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x80111888; return;
             }
-            0x80116EF8 => {
-                p.cycles += 2;
-                p.r[1] = 0x801B0000;
-                p.w32(p.r[1].wrapping_add(0xFFFF99A0), p.r[17]);
-                p.pc = 0x80116F00;
+            0x80127D88 => {
+                cyc += 3;
+                p.r[4] = p.r[16];
+                p.r[31] = 0x80127D94;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x8011223C; return;
             }
-            0x80116F00 => {
-                p.cycles += 2;
-                p.r[31] = 0x80116F08;
-                p.r[5] = 0u32.wrapping_add(0xFFFFFFB0);
-                p.pc = 0x800F26DC;
-                return;
+            0x80127D94 => {
+                cyc += 6;
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[18]);
+                p.r[5] = (p.r16(p.r[1].wrapping_add(0x00000DFE)) as i16 as i32) as u32;
+                p.r[4] = 0x000001FE;
+                p.r[31] = 0x80127DAC;
+                p.r[6] = 0x00000001;
+                p.cycles = cyc; p.pc = 0x80124384; return;
             }
-            _ => { if !ran { p.on_uncompiled(); } return; }
+            0x80127DAC => {
+                cyc += 3;
+                p.r[4] = p.r[16];
+                p.r[31] = 0x80127DB8;
+                p.r[5] = 0xFFFFFFFF;
+                p.cycles = cyc; p.pc = 0x800D3570; return;
+            }
+            0x80127DB8 => {
+                cyc += 2;
+                p.r[31] = 0x80127DC0;
+                p.cycles = cyc; p.pc = 0x800D3590; return;
+            }
+            0x80127DC0 => {
+                cyc += 2;
+                p.r[31] = 0x80127DC8;
+                p.r[16] = p.r[2];
+                p.cycles = cyc; p.pc = 0x800D35A0; return;
+            }
+            0x80127DC8 => {
+                cyc += 5;
+                p.r[4] = 0x00000004;
+                p.r[5] = p.r[16];
+                p.r[6] = p.r[2];
+                p.r[31] = 0x80127DDC;
+                p.r[7] = 0x00000063;
+                p.cycles = cyc; p.pc = 0x800D3334; return;
+            }
+            0x80127DDC => {
+                cyc += 2;
+                p.r[31] = 0x80127DE4;
+                p.cycles = cyc; p.pc = 0x800D3590; return;
+            }
+            0x80127DE4 => {
+                cyc += 2;
+                p.r[31] = 0x80127DEC;
+                p.r[16] = p.r[2];
+                p.cycles = cyc; p.pc = 0x800D35A0; return;
+            }
+            0x80127DEC => {
+                cyc += 5;
+                p.r[4] = 0x00000013;
+                p.r[5] = p.r[16];
+                p.r[6] = p.r[2];
+                p.r[31] = 0x80127E00;
+                p.r[7] = 0x00000063;
+                p.cycles = cyc; p.pc = 0x800D3334; return;
+            }
+            0x80127E00 => {
+                cyc += 3;
+                p.r[2] = 0x00000001;
+                p.w8(p.r[19], 0u32 as u8);
+                p.w8(p.r[17], p.r[2] as u8);
+                cur_pc = 0x80127E0C;
+            }
+            0x80127E0C => {
+                cyc += 6;
+                p.r[17] = p.r[17].wrapping_add(0x0000002C);
+                p.r[19] = p.r[19].wrapping_add(0x0000002C);
+                p.r[20] = p.r[20].wrapping_add(0x00000001);
+                p.r[2] = if (p.r[20] as i32) < 2 { 1 } else { 0 };
+                let b_taken = p.r[2] != 0u32;
+                p.r[18] = p.r[18].wrapping_add(0x0000002C);
+                cur_pc = if b_taken { 0x80127D40 } else { 0x80127E24 };
+                if cyc >= next_ev { p.cycles = cyc; p.pc = cur_pc; return; }
+            }
+            0x80127E24 => {
+                cyc += 2;
+                p.cycles = cyc; p.pc = 0x80128100; return;
+            }
+            0x80127E2C => {
+                cyc += 8;
+                p.r[2] = 0x80190000;
+                p.r[2] = 0x80190DFC;
+                p.r[23] = 0x80190E20;
+                p.r[20] = 0x80190DFD;
+                p.r[19] = 0x80190DFC;
+                p.r[21] = 0x80190E0C;
+                p.r[18] = 0x80190E0C;
+                p.r[22] = 0x80190DFC;
+                cur_pc = 0x80127E4C;
+            }
+            0x80127E4C => {
+                cyc += 4;
+                p.r[2] = (p.r8(p.r[19]) as i8 as i32) as u32;
+                                let b_taken = p.r[2] == 0u32;
+                if b_taken { p.cycles = cyc; p.pc = 0x801280DC; return; }
+                cur_pc = 0x80127E5C;
+            }
+            0x80127E5C => {
+                cyc += 4;
+                p.r[2] = (p.r8(p.r[20]) as i8 as i32) as u32;
+                                let b_taken = p.r[2] != 0u32;
+                if b_taken { p.cycles = cyc; p.pc = 0x801280DC; return; }
+                cur_pc = 0x80127E6C;
+            }
+            0x80127E6C => {
+                cyc += 12;
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[17]);
+                p.r[2] = p.r16(p.r[1].wrapping_add(0x00000E00)) as u32;
+                                p.r[2] = p.r[2].wrapping_add(0x00000001);
+                p.w16(p.r[22].wrapping_add(0x00000004), p.r[2] as u16);
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[17]);
+                p.r[3] = (p.r16(p.r[1].wrapping_add(0x00000E00)) as i16 as i32) as u32;
+                p.r[2] = 0x00000001;
+                let b_taken = p.r[3] != p.r[2];
+                p.r[4] = p.r[18];
+                if b_taken { p.cycles = cyc; p.pc = 0x80127EB0; return; }
+                cur_pc = 0x80127E9C;
+            }
+            0x80127E9C => {
+                cyc += 2;
+                p.r[31] = 0x80127EA4;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x80111888; return;
+            }
+            0x80127EA4 => {
+                cyc += 3;
+                p.r[4] = p.r[18];
+                p.r[31] = 0x80127EB0;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x8011223C; return;
+            }
+            _ => { p.cycles = cyc; p.pc = cur_pc; if !ran { p.on_uncompiled(); } return; }
+        }
+        ran = true;
+    }
+}
+
+pub fn f_80127eb0(p: &mut Psx) {
+    let mut cur_pc = p.pc;
+    let mut cyc = p.cycles;
+    let mut ran = false;
+    loop {
+        match cur_pc {
+            0x80127EB0 => {
+                cyc += 13;
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[17]);
+                p.r[2] = p.r16(p.r[1].wrapping_add(0x00000E02)) as u32;
+                                p.r[3] = p.r[2].wrapping_add(0xFFFFFFFF);
+                p.r[2] = p.r[2] << 16;
+                p.r[2] = ((p.r[2] as i32) >> 16) as u32;
+                p.r[2] = if (p.r[2] as i32) < 5 { 1 } else { 0 };
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[17]);
+                p.w16(p.r[1].wrapping_add(0x00000E02), p.r[3] as u16);
+                let b_taken = p.r[2] == 0u32;
+                p.r[2] = 0x00000005;
+                cur_pc = if b_taken { 0x80127EF0 } else { 0x80127EE4 };
+            }
+            0x80127EE4 => {
+                cyc += 3;
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[17]);
+                p.w16(p.r[1].wrapping_add(0x00000E02), p.r[2] as u16);
+                cur_pc = 0x80127EF0;
+            }
+            0x80127EF0 => {
+                cyc += 2;
+                p.r[31] = 0x80127EF8;
+                p.cycles = cyc; p.pc = 0x80138888; return;
+            }
+            0x80127EF8 => {
+                cyc += 7;
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[17]);
+                p.r[3] = (p.r16(p.r[1].wrapping_add(0x00000E02)) as i16 as i32) as u32;
+                                p.op_div(p.r[2], p.r[3]);
+                let b_taken = p.r[3] != 0u32;
+                cur_pc = if b_taken { 0x80127F18 } else { 0x80127F14 };
+            }
+            0x80127F14 => {
+                cyc += 1;
+                p.cycles = cyc; p.on_break(0x80127F14); return;
+            }
+            0x80127F18 => {
+                cyc += 3;
+                p.r[1] = 0xFFFFFFFF;
+                let b_taken = p.r[3] != p.r[1];
+                p.r[1] = 0x80000000;
+                cur_pc = if b_taken { 0x80127F30 } else { 0x80127F24 };
+            }
+            0x80127F24 => {
+                cyc += 2;
+                let b_taken = p.r[2] != p.r[1];
+                cur_pc = if b_taken { 0x80127F30 } else { 0x80127F2C };
+            }
+            0x80127F2C => {
+                cyc += 1;
+                p.cycles = cyc; p.on_break(0x80127F2C); return;
+            }
+            0x80127F30 => {
+                cyc += 4;
+                p.r[3] = p.hi;
+                                let b_taken = p.r[3] != 0u32;
+                p.r[4] = p.r[18];
+                cur_pc = if b_taken { 0x80127F94 } else { 0x80127F40 };
+            }
+            0x80127F40 => {
+                cyc += 4;
+                p.r[5] = 0x00000052;
+                p.r[6] = 0x00000052;
+                p.r[31] = 0x80127F50;
+                p.r[7] = 0x00000030;
+                p.cycles = cyc; p.pc = 0x8010BDE8; return;
+            }
+            0x80127F50 => {
+                cyc += 2;
+                p.r[31] = 0x80127F58;
+                p.r[16] = p.r[2];
+                p.cycles = cyc; p.pc = 0x80138888; return;
+            }
+            0x80127F58 => {
+                cyc += 3;
+                p.r[2] = p.r[2] & 0x1;
+                let b_taken = p.r[2] == 0u32;
+                p.r[4] = p.r[16];
+                cur_pc = if b_taken { 0x80127F80 } else { 0x80127F64 };
+            }
+            0x80127F64 => {
+                cyc += 2;
+                p.r[31] = 0x80127F6C;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x801116E0; return;
+            }
+            0x80127F6C => {
+                cyc += 3;
+                p.r[4] = p.r[16];
+                p.r[31] = 0x80127F78;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x801121D4; return;
+            }
+            0x80127F78 => {
+                cyc += 2;
+                cur_pc = 0x80127F94;
+            }
+            0x80127F80 => {
+                cyc += 2;
+                p.r[31] = 0x80127F88;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x801117B4; return;
+            }
+            0x80127F88 => {
+                cyc += 3;
+                p.r[4] = p.r[16];
+                p.r[31] = 0x80127F94;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x8011223C; return;
+            }
+            0x80127F94 => {
+                cyc += 9;
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[17]);
+                p.r[3] = (p.r16(p.r[1].wrapping_add(0x00000E00)) as i16 as i32) as u32;
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[17]);
+                p.r[2] = (p.r16(p.r[1].wrapping_add(0x00000E04)) as i16 as i32) as u32;
+                                let b_taken = p.r[3] != p.r[2];
+                p.r[2] = p.r[2].wrapping_add(0x0000001E);
+                if b_taken { p.cycles = cyc; p.pc = 0x80128058; return; }
+                cur_pc = 0x80127FB8;
+            }
+            0x80127FB8 => {
+                cyc += 5;
+                p.r[4] = 0x00000005;
+                p.r[5] = 0x000000FF;
+                p.r[6] = 0x000000C8;
+                p.r[31] = 0x80127FCC;
+                p.r[7] = 0x000000C8;
+                p.cycles = cyc; p.pc = 0x800DC45C; return;
+            }
+            0x80127FCC => {
+                cyc += 4;
+                p.r[16] = p.r[17].wrapping_add(p.r[21]);
+                p.r[4] = p.r[16];
+                p.r[31] = 0x80127FDC;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x80111888; return;
+            }
+            0x80127FDC => {
+                cyc += 3;
+                p.r[4] = p.r[16];
+                p.r[31] = 0x80127FE8;
+                p.r[5] = 0x00000000;
+                p.cycles = cyc; p.pc = 0x8011223C; return;
+            }
+            0x80127FE8 => {
+                cyc += 15;
+                p.r[5] = p.r[16];
+                p.r[1] = 0x80190000;
+                p.r[1] = p.r[1].wrapping_add(p.r[17]);
+                p.r[4] = p.r32(p.r[1].wrapping_add(0x00000E08));
+                p.r[6] = p.r[21].wrapping_add(0x0000000C);
+                p.r[6] = p.r[17].wrapping_add(p.r[6]);
+                p.r[7] = p.r[17].wrapping_add(p.r[23]);
+                p.r[2] = 0x00000028;
+                p.w32(p.r[29].wrapping_add(0x00000018), p.r[2]);
+                p.r[2] = 0x00000078;
+                p.w32(p.r[29].wrapping_add(0x00000010), 0u32);
+                p.w32(p.r[29].wrapping_add(0x00000014), 0u32);
+                p.w32(p.r[29].wrapping_add(0x0000001C), p.r[2]);
+                p.r[31] = 0x80128024;
+                p.w32(p.r[29].wrapping_add(0x00000020), 0u32);
+                p.cycles = cyc; p.pc = 0x8014B820; return;
+            }
+            _ => { p.cycles = cyc; p.pc = cur_pc; if !ran { p.on_uncompiled(); } return; }
         }
         ran = true;
     }
